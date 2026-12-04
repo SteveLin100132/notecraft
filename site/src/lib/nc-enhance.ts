@@ -1,7 +1,9 @@
-// 筆記頁的漸進增強（分頁切換、行內提示定位、程式碼註解、複製鈕），移植自 app 的
+// 筆記頁的漸進增強（分頁切換、行內提示定位、程式碼註解、複製鈕、mermaid 畫圖），移植自 app 的
 // src/pages/notes/[...slug].astro 底部的 <script>。行為照抄，只差兩點：
 // - 作用範圍是傳進來的示範框，而不是整份 document；回傳清除函式，原文改了重新渲染時先拆掉舊的
 // - 定位用的捲動容器：app 是 #nc-scroll，文件頁沒有，退回視窗（與 app 找不到 #nc-scroll 時相同）
+
+import { enhanceMermaid } from "../../../src/lib/mermaid-render.ts";
 
 type Off = () => void;
 
@@ -209,6 +211,8 @@ export function enhanceNote(scope: HTMLElement): Off {
   });
   scope.querySelectorAll<HTMLElement>("[data-nc-annotate]").forEach((el) => initAnnotate(el, offs));
   scope.querySelectorAll<HTMLButtonElement>(".nc-cb__copy").forEach((b) => initCopy(b, offs));
+  // mermaid 圍欄：捲到附近才載入 mermaid 畫圖；官網不掛放大檢視（docs/notecraft-mermaid.md Q8），捲動容器是視窗
+  offs.push(enhanceMermaid(scope));
   return () => offs.forEach((f) => f());
 }
 

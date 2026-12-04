@@ -502,6 +502,30 @@ img { max-width: 100%; display: block; }
 .nc-viz__c { padding: 0 18px 14px; font-size: 12px; line-height: 1.6; color: var(--wb-ink-3); }
 @media (max-width: 560px) { .nc-viz__f { display: none; } }
 
+/* Mermaid 圖（docs/notecraft-mermaid.md §4、§5、§7）：外框沿用 .nc-viz；build 期只有骨架，圖由 src/lib/mermaid-render.ts 畫。
+   data-state：無（SSR）→ loading → ok／error。骨架高度 --mmd-h 由 codeblock 依原始碼行數估算 */
+.nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid var(--wb-line); border-radius: 999px; background: var(--wb-panel); color: var(--wb-ink-3); font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0; }
+.nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy:hover { border-color: var(--wb-blue-l); color: var(--wb-blue-l); background: var(--wb-panel); }
+.nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy.is-copied { color: var(--wb-ok); }
+/* 圖畫好、或改成錯誤狀態時高度會變：不讓瀏覽器拿圖當捲動錨點，錨點才會落在圖下方的內容、版面不跳（§5.4） */
+.nc-prose .nc-mmd { overflow-anchor: none; }
+.nc-prose .nc-mmd__zoom { display: inline-flex; flex: none; }
+.nc-prose .nc-mmd__zoom:empty { display: none; }
+.nc-prose .nc-mmd__stage {
+  height: var(--mmd-h, 160px); border-radius: 6px;
+  background: linear-gradient(100deg, transparent 38%, var(--wb-sk-hi) 50%, transparent 62%) 0 0 / 200% 100% no-repeat var(--wb-sk);
+  animation: ncMmdSweep var(--wb-sk-period, 2.4s) linear infinite;
+}
+.nc-prose .nc-mmd[data-state="ok"] .nc-mmd__stage { height: auto; border-radius: 0; background: none; animation: none; overflow-x: auto; }
+.nc-prose .nc-mmd__stage svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.nc-prose .nc-mmd__err { display: flex; align-items: flex-start; gap: .4em; margin: 0 0 .8em; font-family: var(--font-sans); font-size: .82em; line-height: 1.5; color: var(--wb-danger-ink); }
+.nc-prose .nc-mmd__err[hidden], .nc-prose .nc-mmd .nc-cb[hidden], .nc-prose .nc-mmd__stage[hidden] { display: none; }
+.nc-prose .nc-mmd .nc-cb { margin: 0; }
+/* :::code-group 的分頁裡：與程式碼塊一樣貼齊分頁框 */
+.nc-prose .nc-tabs--code .nc-tabs__panel > .nc-mmd { margin: 0; border: none; border-radius: 0; }
+@keyframes ncMmdSweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .nc-prose .nc-mmd__stage { animation: none; } }
+
 /* ── 品牌主題（.np-d，預設）── 只改 H1／H2、提示框（C 樣式）、選中分頁 */
 .np-d { --md-h1: 32px; }
 .np-d .nc-prose { --md-hc: var(--wb-blue); }

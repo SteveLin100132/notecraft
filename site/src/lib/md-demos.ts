@@ -216,6 +216,45 @@ ${fence}`,
     ],
   },
 
+  mermaid: {
+    file: "guides/leave.md",
+    caption: "mermaid 圍欄畫成圖：捲到附近才載入 mermaid；語法錯了，退回原始碼並標出錯在哪一行。",
+    presets: [
+      {
+        label: "流程圖",
+        source: `${fence}mermaid title="請假簽核流程"
+flowchart LR
+  A[送出請假] --> B[主管審核]
+  B --> C{超過 3 天？}
+  C -->|是| D[人資覆核]
+  C -->|否| E[核准]
+  D --> E
+${fence}`,
+      },
+      {
+        label: "時序圖",
+        source: `${fence}mermaid
+sequenceDiagram
+  participant 員工
+  participant 系統
+  participant 主管
+  員工->>系統: 送出請假單
+  系統->>主管: 通知審核
+  主管-->>系統: 核准
+  系統-->>員工: 通知結果
+${fence}`,
+      },
+      {
+        label: "語法錯誤",
+        source: `${fence}mermaid
+flowchart LR
+  A[送出請假] --> B[主管審核]
+  B --> C{超過 3 天？(
+${fence}`,
+      },
+    ],
+  },
+
   annotate: {
     file: "guides/handler.md",
     caption: "程式碼註解：點程式碼裡的編號，浮出清單裡對應的那一項。",

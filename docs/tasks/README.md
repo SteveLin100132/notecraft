@@ -918,3 +918,36 @@ npx viewer 沒安裝任何外掛時，`/plugins` 仍列出 ER Diagram 與 API �
 
 > **本批最大風險**：[Task 150](task-150-er-diagram-edges-refactor.md) 與 [Task 152](task-152-er-crowfoot-markers.md) —— Diagram 的量測與縮放最容易微妙地壞掉而 build 全綠，兩者都附並排比對。
 > 其次是**父端／子端搞反**：符號整個顛倒也不容易一眼看出，由 Task 151 的斷言與 Task 152 的驗收逐條對照。
+
+## 筆記內文 ```mermaid 圍欄渲染成圖（notecraftapp v1.17.0）✅ 已完成（2026-12-04）
+
+> **已完成（2026-12-04）**：Task 161–164 全部實作並逐 Task commit 於 `feat/mermaid-codeblock`。與規格不同之處與驗證結果回填於規格 §16「實作記錄」。
+
+規格 [notecraft-mermaid.md](../notecraft-mermaid.md)（做法、外框、錯誤顯示、官網與 §12 的 9 題已於 2026-12-04 定案，紀錄見該文件 §13）。
+
+作者手寫的 ```` ```mermaid ```` 圍欄在筆記頁畫成圖：build 期由 codeblock 外掛輸出 `.nc-viz` 外框＋骨架，瀏覽器端捲到附近才 lazy 載入 mermaid 渲染，
+可用 VizZoom 放大、匯出 PNG；語法錯誤退回程式碼塊＋一行錯誤訊息；`::include` 嵌入處照常畫、預覽卡是佔位；官網示範一起支援（不放大）。
+AI 生成（`@ai-visualize`）仍不用 mermaid。
+
+> **9 題已全數確認（規格 §13.2）**：`mermaid ^12.4.1` 放 dependencies（Q1、Q3）、`engines.node >=22.12.0`（Q2）、預覽卡佔位（Q4）、
+> 不進搜尋索引（Q5）、載入中顯示骨架（Q6）、flowchart 先用 SVG 文字、實測後定案（Q7）、官網不放大（Q8）、CLAUDE.md 註明界線（Q9）。
+
+| Task | 功能 | 規格 | 主要改動 |
+| --- | --- | --- | --- |
+| [Task 161](task-161-mermaid-deps-codeblock.md) | 依賴、codeblock 的 mermaid 分支、預覽卡佔位、骨架樣式、DOM 斷言 | §2、§4、§8 | `package.json`、`remark-notecraft-codeblock.ts`、`global.css`、`scripts/checks/mermaid-codeblock.mjs` |
+| [Task 162](task-162-mermaid-client-render.md) | 瀏覽器端渲染、配色、錯誤狀態、放大檢視、高度校正 | §5、§6、§7 | 新增 `mermaid-render.ts`；`notes/[...slug].astro`、`VizZoom.tsx` |
+| [Task 163](task-163-mermaid-site.md) | 官網示範與 code-blocks 文件頁 | §9 | `site/package.json`、`nc-enhance.ts`、`code-blocks.mdx` |
+| [Task 164](task-164-mermaid-fixture-docs-release.md) | fixture、viewer 驗證、文件、CHANGELOG、1.17.0 | §11、§14 | `scripts/fixtures/mermaid-sample.mjs`、CLAUDE.md、CHANGELOG |
+
+**順序**：161 → 162 → 163 → 164（163 的官網沿用 162 的渲染模組；164 的 fixture 可在 162 校正時先手寫一份暫存筆記代替）。
+
+> **交付節奏**：全程在 `feat/mermaid-codeblock` 單一分支上，依 Task 逐步 commit，**Task 164 完成後開 PR 併回 main**。
+> 每個 commit 都要能通過 `npx tsc --noEmit && npx astro build`（tsc 看有沒有新增錯誤）與 `npm run check:wb`（Node 22.12+；本機 shell 預設 Node 16，先 `nvm use`）。
+>
+> **幾條貫穿整批的規則**：
+> - 非 mermaid 圍欄的輸出**逐字不變**（Task 161 的斷言鎖住）
+> - `mermaid-render.ts` 頂層不碰 `window`／`document`；mermaid、React、VizZoom 一律在函式內動態 import，沒有 mermaid 的頁面不下載
+> - `.nc-mmd*` 樣式只在 `global.css` 的 prose 區段、尺寸用 em、只引用既有 token
+> - VizZoom 只加 `icon: "diagram"`，其他行為不改；`data-nc-viz-body` 不可拿掉
+> - 驗畫面前確認 Browser pane **可見**，否則 IntersectionObserver 不會觸發
+> - **每次 commit 只 add 本 Task 的檔案**

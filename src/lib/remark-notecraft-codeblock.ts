@@ -18,7 +18,7 @@
  * `code` 節點時讀取其值；本 transform 再把 code 節點改寫為自訂 DOM。
  */
 
-import { parseHighlights, tokenizeLine as tokenizeLineParts } from "./code-tokenize";
+import { parseHighlights, tokenizeLine as tokenizeLineParts } from "./code-tokenize.ts";
 
 // ── hast 最小型別與工具 ──
 interface HastText {
@@ -221,19 +221,184 @@ function buildCodeBlock(node: MdNode): void {
   node.data.hChildren = [header, body];
 }
 
+// ── mermaid（docs/notecraft-mermaid.md §4）──
+// build 期只輸出 .nc-viz 外框＋骨架＋隱藏的備援程式碼塊；圖由瀏覽器端的 src/lib/mermaid-render.ts 畫。
+
+/** 圖種：第一個非空、非 `%%` 開頭的行的第一個字（flowchart、graph、sequenceDiagram…）；取不到回傳空字串 */
+export function mermaidKind(src: string): string {
+  for (const raw of src.split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("%%")) continue;
+    return /^[A-Za-z][\w-]*/.exec(line)?.[0] ?? "";
+  }
+  return "";
+}
+
+/**
+ * 骨架預留高度（px）：依「原始碼行數 × 圖種係數」估算，夾在上下限之間（§5.4）。
+ * 係數是 Task 162 以範例圖在內文欄寬實測校正的：橫向流程圖每行最矮、時序圖與狀態圖每行最高。
+ * 估得準，骨架換成圖時版面幾乎不跳（捲動還原在圖畫好之前就做完了）。
+ */
+export const MMD_H_MIN = 160;
+export const MMD_H_MAX = 520;
+export const MMD_H_PER_LINE: Record<string, number> = {
+  "flowchart-lr": 28,
+  flowchart: 48,
+  sequenceDiagram: 50,
+  classDiagram: 44,
+  stateDiagram: 72,
+  "stateDiagram-v2": 72,
+  erDiagram: 44,
+  gantt: 22,
+  pie: 40,
+  "": 36,
+};
+/** 圖種＋方向 → 係數的鍵（flowchart／graph 的 LR、RL 視為橫向） */
+function heightKey(src: string): string {
+  const kind = mermaidKind(src);
+  if (kind === "flowchart" || kind === "graph") {
+    const head = src.split("\n").find((l) => l.trim() && !l.trim().startsWith("%%")) ?? "";
+    return /\b(LR|RL)\b/.test(head) ? "flowchart-lr" : "flowchart";
+  }
+  return kind in MMD_H_PER_LINE ? kind : "";
+}
+export function mermaidHeight(src: string): number {
+  const lines = src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("%%")).length;
+  const per = MMD_H_PER_LINE[heightKey(src)];
+  return Math.round(Math.min(MMD_H_MAX, Math.max(MMD_H_MIN, lines * per)));
+}
+
+// lucide「workflow」（與 VizZoom 的 icon="diagram" 同一個圖示）
+const workflowIcon = (): HastElement =>
+  h(
+    "svg",
+    {
+      width: 13,
+      height: 13,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    [
+      h("rect", { width: 8, height: 8, x: 3, y: 3, rx: 2 }),
+      h("path", { d: "M7 11v4a2 2 0 0 0 2 2h4" }),
+      h("rect", { width: 8, height: 8, x: 13, y: 13, rx: 2 }),
+    ],
+  );
+const boxIcon = (): HastElement =>
+  h(
+    "svg",
+    {
+      width: 14,
+      height: 14,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+      className: ["nc-inc-ph-ic"],
+    },
+    ["M21 8 12 3 3 8v8l9 5 9-5Z", "m3 8 9 5 9-5", "M12 13v8"].map((d) => h("path", { d })),
+  );
+
+interface WalkCtx {
+  /** 同一份文件第 n 個 mermaid（0 起算）；transformer 每次執行重新計數 */
+  n: number;
+}
+
+/** 預覽卡模板（defs 核心的 [data-nc-def-templates]）裡的 mermaid：輸出與元件相同的佔位，連到原文（§8） */
+function buildMermaidPlaceholder(node: MdNode, href: string): void {
+  node.type = "ncCodeBlock";
+  node.data = node.data || {};
+  node.data.hName = "div";
+  node.data.hProperties = { className: ["nc-inc-ph"] };
+  node.data.hChildren = [
+    boxIcon(),
+    h("span", { className: ["nc-inc-ph-t"] }, [t("此處有 Mermaid 圖，請至原文檢視")]),
+    ...(href ? [h("a", { className: ["nc-inc-ph-go"], href }, [t("前往原文 ↗")])] : []),
+  ];
+}
+
+function buildMermaid(node: MdNode, ctx: WalkCtx): void {
+  const src = String(node.value ?? "");
+  const kind = mermaidKind(src);
+  const title = parseTitle(node.meta);
+  const n = ctx.n++;
+
+  // 備援程式碼塊：既有的 .nc-cb（行號＋複製鈕），語法錯誤時才顯示（§7）
+  const fallback: MdNode = { type: "code", lang: "mermaid", meta: null, value: src };
+  buildCodeBlock(fallback);
+  const fbProps = { ...(fallback.data?.hProperties ?? {}), hidden: true };
+  const fallbackEl = h("div", fbProps, fallback.data?.hChildren ?? []);
+
+  const header = h("div", { className: ["nc-viz__h"] }, [
+    h("span", { className: ["nc-viz__k"] }, [
+      h("span", { className: ["nc-viz__ic"] }, [workflowIcon()]),
+      t(" Mermaid"),
+      ...(kind ? [t(" "), h("span", { className: ["nc-viz__ty"] }, [t(`· ${kind}`)])] : []),
+    ]),
+    // 同時帶 nc-cb__copy：沿用筆記頁與官網既有的複製鈕處理（data-code、標籤的 data-copy／data-copied）
+    h(
+      "button",
+      { type: "button", className: ["nc-viz__btn", "nc-cb__copy", "nc-mmd__copy"], "data-code": src, "aria-label": "複製 Mermaid 原始碼" },
+      [
+        copyIcon(),
+        checkIcon(),
+        h("span", { className: ["nc-cb__copy-label"], "data-copy": "複製原始碼", "data-copied": "已複製" }, [t("複製原始碼")]),
+      ],
+    ),
+    h("span", { className: ["nc-mmd__zoom"], "data-nc-mmd-zoom": "" }),
+  ]);
+
+  const body = h("div", { className: ["nc-viz__b"] }, [
+    h("div", { "data-nc-viz-body": "" }, [
+      h("div", { className: ["nc-mmd__stage"], style: `--mmd-h: ${mermaidHeight(src)}px`, "aria-busy": "true" }),
+      h("p", { className: ["nc-mmd__err"], role: "alert", hidden: true }),
+      fallbackEl,
+    ]),
+  ]);
+
+  node.type = "ncCodeBlock";
+  node.data = node.data || {};
+  node.data.hName = "figure";
+  node.data.hProperties = {
+    className: ["nc-viz", "nc-mmd"],
+    "data-nc-mermaid": "",
+    "data-nc-mmd-n": String(n),
+    "data-pagefind-ignore": "",
+  };
+  node.data.hChildren = [header, body, ...(title ? [h("figcaption", { className: ["nc-viz__c"] }, [t(title)])] : [])];
+}
+
+const isMermaid = (node: MdNode) => (node.lang || "").trim().toLowerCase() === "mermaid";
+
 export default function remarkNotecraftCodeblock() {
   return (tree: MdNode) => {
-    const walk = (parent: MdNode): void => {
+    const ctx: WalkCtx = { n: 0 };
+    // inTemplates：在預覽卡模板容器裡；href：最近一層模板節點的 data-href（已是 withBase 過的值）
+    const walk = (parent: MdNode, inTemplates: boolean, href: string): void => {
       const children = parent.children;
       if (!children) return;
       for (const child of children) {
         if (child.type === "code") {
-          buildCodeBlock(child);
+          if (isMermaid(child)) {
+            if (inTemplates) buildMermaidPlaceholder(child, href);
+            else buildMermaid(child, ctx);
+          } else buildCodeBlock(child);
           continue;
         }
-        walk(child);
+        const props = child.data?.hProperties;
+        const nextIn = inTemplates || (!!props && "data-nc-def-templates" in props);
+        const ownHref = props && typeof props["data-href"] === "string" ? (props["data-href"] as string) : "";
+        walk(child, nextIn, ownHref || href);
       }
     };
-    walk(tree);
+    walk(tree, false, "");
   };
 }

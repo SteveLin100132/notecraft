@@ -168,7 +168,7 @@ npx notecraftapp install-plugin
 
 ## 系統需求
 
-- **Node.js ≥ 22**
+- **Node.js ≥ 22.12**（1.17.0 起；筆記裡的 ```` ```mermaid ```` 圖要用到的 `mermaid` 套件需要）
 - macOS／Linux／Windows（Windows 11 已驗證 `view`、`build`、`serve`、`init-skill`、`install-plugin`）
 - AI 視覺化與筆記轉簡報另需 [Claude Code](https://claude.com/claude-code)
 

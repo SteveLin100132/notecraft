@@ -1,7 +1,7 @@
 {
   "name": "notecraftapp",
   "type": "module",
-  "version": "1.16.1",
+  "version": "1.17.0",
   "description": "由 AI 生成視覺化與動態互動元件、嵌入筆記的個人筆記 Web App。用 npx 一行指令在任何 md/mdx 資料夾啟動漂亮 UI。",
   "keywords": [
     "notecraft",
@@ -66,7 +66,7 @@
     "check-plugins": "node scripts/check-plugins.mjs",
     "check:er": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/er-derive.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/er-markdown.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/er-styles.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/app-strip-markdown.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/app-plugin-meta.mjs",
     "check:oar": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/oar-derive.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/oar-examples.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/oar-markdown.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/oar-styles.mjs",
-    "check:wb": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-dashboard.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-calendar.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-tabs.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-nav.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-tabs-prepaint.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/note-theme-prepaint.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/note-page-remark.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/app-note-text.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-plugin-env.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-graph.mjs && node scripts/checks/wb-critical-css.mjs",
+    "check:wb": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-dashboard.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-calendar.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-tabs.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-nav.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-tabs-prepaint.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/note-theme-prepaint.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/note-page-remark.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/app-note-text.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-plugin-env.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/wb-graph.mjs && node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/mermaid-codeblock.mjs && node scripts/checks/wb-critical-css.mjs",
     "check:ignore": "node scripts/checks/notes-ignore.mjs",
     "check:run-root": "node scripts/checks/run-root.mjs",
     "check:defs": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/checks/defs.mjs",
@@ -92,6 +92,7 @@
     "ignore": "^7.0.12",
     "katex": "^0.16.47",
     "lucide-react": "^0.469.0",
+    "mermaid": "^12.4.1",
     "motion": "^11.15.0",
     "pagefind": "^1.2.0",
     "picomatch": "^4.0.7",
@@ -114,6 +115,6 @@
     "typescript": "^5.7.2"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.12.0"
   }
 }

@@ -31,8 +31,8 @@ export const SERIES: SeriesDef[] = [
 ];
 
 /**
- * 舊系列：章節筆記已由 .notecraft/ignore.json 排除（筆記還在硬碟上）。不參與載入，
- * 要恢復時把這些項目搬回 SERIES、並從 ignore.json 拿掉對應的筆記。
+ * 舊系列：章節筆記在 src/content/notes/ignored/（整個資料夾由 .notecraft/ignore.json 排除，筆記還在硬碟上）。不參與載入，
+ * 要恢復時把這些項目搬回 SERIES、把筆記搬回 src/content/notes/，並拿掉 slug 的 `ignored/` 前綴。
  */
 export const ARCHIVED_SERIES: SeriesDef[] = [
   {
@@ -44,14 +44,14 @@ export const ARCHIVED_SERIES: SeriesDef[] = [
     accent: "navy",
     icon: "target",
     slugs: [
-      "專案管理系列",
-      "專案-vs-產品",
-      "waterfall-vs-agile",
-      "role-responsibility-rr",
-      "waterfall-sdlc",
-      "project-mgmt-tool-專案管理工具",
-      "專案管理系列第六章-需求分析",
-      "專案管理系列第七章-規格撰寫",
+      "ignored/專案管理系列",
+      "ignored/專案-vs-產品",
+      "ignored/waterfall-vs-agile",
+      "ignored/role-responsibility-rr",
+      "ignored/waterfall-sdlc",
+      "ignored/project-mgmt-tool-專案管理工具",
+      "ignored/專案管理系列第六章-需求分析",
+      "ignored/專案管理系列第七章-規格撰寫",
     ],
   },
   {
@@ -63,14 +63,14 @@ export const ARCHIVED_SERIES: SeriesDef[] = [
     accent: "navy",
     icon: "code",
     slugs: [
-      "建立-bump-prd-hook-的認知調整歷程",
+      "ignored/建立-bump-prd-hook-的認知調整歷程",
       "private/ssr-專案dutymate-ai-憲章與-workflow-設計",
-      "五個-lang-函式庫還是服務",
-      "rag-embedding-選型-mistral-與-voyage",
+      "ignored/五個-lang-函式庫還是服務",
+      "ignored/rag-embedding-選型-mistral-與-voyage",
       "勞動法遵決策支援系統-poc-範圍與技術選型",
       "勞動法遵決策支援系統-poc-任務拆解與分工",
       "private/勞動法遵決策支援系統-poc-l1-l3-檢索閉環",
-      "非結構化文件-pii-去識別化",
+      "ignored/非結構化文件-pii-去識別化",
     ],
   },
   {
@@ -97,7 +97,7 @@ export const ARCHIVED_SERIES: SeriesDef[] = [
       "AI 內容生成演示系列：展示 AI 在內容生成方面的應用與實驗，包含文本、圖像、音頻等多種媒介的生成技術，作為未來 AI 內容生成參考與學習的資源。",
     accent: "navy",
     icon: "layers",
-    slugs: ["ai-內容生成演示系列-訂單狀態機", "ai-內容生成演示系列-複利效應"],
+    slugs: ["ignored/ai-內容生成演示系列-訂單狀態機", "ai-內容生成演示系列-複利效應"],
   },
   {
     id: "specification-writing-demo",
@@ -108,9 +108,9 @@ export const ARCHIVED_SERIES: SeriesDef[] = [
     accent: "navy",
     icon: "layers",
     slugs: [
-      "規格書撰寫-what-寫什麼",
-      "規格書撰寫-how-怎麼寫",
-      "規格書撰寫-where-寫在哪",
+      "ignored/規格書撰寫-what-寫什麼",
+      "ignored/規格書撰寫-how-怎麼寫",
+      "ignored/規格書撰寫-where-寫在哪",
     ],
   },
   {

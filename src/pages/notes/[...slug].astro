@@ -199,7 +199,7 @@ const toc = headings
         </div>
       </header>
 
-      <div class="md-flow nc-prose" data-pagefind-body>
+      <div class="md-flow nc-prose" data-pagefind-body data-nc-slug={note.id}>
         <Content />
       </div>
 
@@ -231,6 +231,8 @@ const toc = headings
   import { COPY_FAILED_MSG, writeClipboard } from "@/lib/clipboard";
   import { initAllTabs } from "@/lib/nc-tabs";
   import { initTips } from "@/lib/nc-tip";
+  import { enhanceMermaid } from "@/lib/mermaid-render";
+  import { mountMermaidZoom } from "@/lib/mermaid-zoom";
 
   import { applyNotePaint, notePaint } from "@/lib/note-theme-prepaint";
   import { PREFS_EVENT, PREFS_KEY } from "@/lib/wb-prefs";
@@ -415,5 +417,13 @@ const toc = headings
       show("無法複製", false, 2400);
       window.dispatchEvent(new CustomEvent("nc-toast", { detail: { msg: COPY_FAILED_MSG, icon: "x" } }));
     });
+  });
+
+  // Mermaid 圖（docs/notecraft-mermaid.md §5）：捲到附近才 lazy 載入 mermaid；沒有 mermaid 的頁面這裡什麼都不載入。
+  // 放在複製鈕綁定之後：外框標題列的「複製原始碼」沿用上面的 .nc-cb__copy 處理
+  enhanceMermaid(document, {
+    root: document.getElementById("nc-scroll"),
+    slug: document.querySelector<HTMLElement>("[data-nc-slug]")?.dataset.ncSlug,
+    mountZoom: mountMermaidZoom,
   });
 </script>
