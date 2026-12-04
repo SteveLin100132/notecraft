@@ -1,10 +1,11 @@
-// mermaid 圍欄的 build 期 DOM 斷言（Task 161，規格 docs/notecraft-mermaid.md §4、§8）。
+// mermaid 圍欄的 build 期 DOM 與瀏覽器端純函式斷言（Task 161、162，規格 docs/notecraft-mermaid.md §4、§8）。
 // 以假的 mdast 直接跑 codeblock transformer，不經過 unified。由 check:wb 與 scripts/check-plugins.mjs 串接執行。
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import remarkNotecraftCodeblock, { mermaidKind, mermaidHeight } from "../../src/lib/remark-notecraft-codeblock.ts";
+import { MMD_ERR_MAX, MMD_TOKENS, mermaidErrorLine } from "../../src/lib/mermaid-render.ts";
 
 let failed = 0;
 const check = (name, fn) => {
@@ -70,7 +71,7 @@ check("內容：stage 有預留高度、錯誤列與備援程式碼塊預設 hid
   const body = find(fig.data.hChildren, (n) => "data-nc-viz-body" in n.properties);
   assert.ok(body, "data-nc-viz-body 不可拿掉（VizZoom 的搬移目標）");
   const stage = find([body], (n) => cls(n).includes("nc-mmd__stage"));
-  assert.equal(stage.properties.style, `--mmd-h: ${mermaidHeight(3)}px`);
+  assert.equal(stage.properties.style, `--mmd-h: ${mermaidHeight(SRC)}px`);
   assert.equal(stage.properties["aria-busy"], "true");
   assert.equal(find([body], (n) => cls(n).includes("nc-mmd__err")).properties.hidden, true);
   const fb = find([body], (n) => cls(n).includes("nc-cb"));
@@ -95,10 +96,14 @@ check("mermaidKind", () => {
   assert.equal(mermaidKind("%% 只有註解"), "");
 });
 
-check("mermaidHeight：上下限與線性區間", () => {
-  assert.equal(mermaidHeight(1), 160);
-  assert.equal(mermaidHeight(10), 280);
-  assert.equal(mermaidHeight(100), 480);
+check("mermaidHeight：圖種係數、方向、空行與註解不算、上下限", () => {
+  const lines = (head, n) => [head, ...Array.from({ length: n - 1 }, (_, i) => `  A${i} --> B${i}`)].join("\n");
+  assert.equal(mermaidHeight(lines("flowchart LR", 10)), 280); // 橫向 28/行
+  assert.equal(mermaidHeight(lines("graph TD", 10)), 480); // 直向 48/行
+  assert.equal(mermaidHeight("flowchart LR\n\n%% 註解\nA-->B"), 160); // 2 行 → 下限
+  assert.equal(mermaidHeight(lines("sequenceDiagram", 8)), 400);
+  assert.equal(mermaidHeight(lines("flowchart TD", 100)), 520); // 上限
+  assert.equal(mermaidHeight(lines("journey", 10)), 360); // 未列出的圖種用預設係數
 });
 
 check("大寫 MERMAID 也命中；空白 lang 不命中", () => {
@@ -138,6 +143,33 @@ check("預覽卡模板裡：改輸出 .nc-inc-ph 佔位，連到模板的 data-h
   assert.ok(!JSON.stringify(t.children[1]).includes("data-nc-mermaid"));
   // 頁面上的 mermaid 不受影響、模板裡的不佔序號
   assert.equal(t.children[0].data.hProperties["data-nc-mmd-n"], "0");
+});
+
+check("MMD_TOKENS 引用的 token 都在 workbench.css 的 :root 定義", () => {
+  const css = readFileSync(new URL("../../src/styles/workbench.css", import.meta.url), "utf8");
+  const root = /:root\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+  for (const tok of new Set(Object.values(MMD_TOKENS))) {
+    assert.ok(new RegExp(`${tok}\\s*:`).test(root), `${tok} 不在 :root`);
+  }
+});
+
+check("mermaid-render.ts 模組頂層不碰 window／document", () => {
+  const src = readFileSync(new URL("../../src/lib/mermaid-render.ts", import.meta.url), "utf8");
+  // 只看沒有縮排的行（頂層宣告）；函式內一律有縮排
+  const top = src.split("\n").filter((l) => /^\S/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l));
+  for (const l of top) assert.ok(!/\b(window|document)\b/.test(l), `頂層出現 window／document：${l}`);
+});
+
+check("mermaidErrorLine：多行 parse error 取頭尾、截斷、空訊息", () => {
+  const msg = "Parse error on line 3:\n...C{超過 3 天？(\n-----------------^\nExpecting 'SQE', got 'PS'";
+  assert.equal(mermaidErrorLine(msg), "第 3 行無法解析（遇到 'PS'）");
+  assert.equal(mermaidErrorLine("Parse error on line 7:\nfoo"), "第 7 行無法解析");
+  assert.equal(mermaidErrorLine("Lexical error:\nUnrecognized text"), "Lexical error: Unrecognized text");
+  assert.equal(mermaidErrorLine("No diagram type detected matching given configuration for text: foo"), "No diagram type detected matching given configuration for text: foo");
+  assert.equal(mermaidErrorLine(""), "無法解析");
+  const long = mermaidErrorLine("x".repeat(500));
+  assert.equal(long.length, MMD_ERR_MAX);
+  assert.ok(long.endsWith("…"));
 });
 
 if (failed) {

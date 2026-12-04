@@ -507,6 +507,8 @@ img { max-width: 100%; display: block; }
 .nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid var(--wb-line); border-radius: 999px; background: var(--wb-panel); color: var(--wb-ink-3); font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0; }
 .nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy:hover { border-color: var(--wb-blue-l); color: var(--wb-blue-l); background: var(--wb-panel); }
 .nc-prose .nc-mmd .nc-viz__h .nc-mmd__copy.is-copied { color: var(--wb-ok); }
+/* 圖畫好、或改成錯誤狀態時高度會變：不讓瀏覽器拿圖當捲動錨點，錨點才會落在圖下方的內容、版面不跳（§5.4） */
+.nc-prose .nc-mmd { overflow-anchor: none; }
 .nc-prose .nc-mmd__zoom { display: inline-flex; flex: none; }
 .nc-prose .nc-mmd__zoom:empty { display: none; }
 .nc-prose .nc-mmd__stage {
@@ -519,6 +521,8 @@ img { max-width: 100%; display: block; }
 .nc-prose .nc-mmd__err { display: flex; align-items: flex-start; gap: .4em; margin: 0 0 .8em; font-family: var(--font-sans); font-size: .82em; line-height: 1.5; color: var(--wb-danger-ink); }
 .nc-prose .nc-mmd__err[hidden], .nc-prose .nc-mmd .nc-cb[hidden], .nc-prose .nc-mmd__stage[hidden] { display: none; }
 .nc-prose .nc-mmd .nc-cb { margin: 0; }
+/* :::code-group 的分頁裡：與程式碼塊一樣貼齊分頁框 */
+.nc-prose .nc-tabs--code .nc-tabs__panel > .nc-mmd { margin: 0; border: none; border-radius: 0; }
 @keyframes ncMmdSweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .nc-prose .nc-mmd__stage { animation: none; } }
 

@@ -234,12 +234,38 @@ export function mermaidKind(src: string): string {
   return "";
 }
 
-/** 骨架預留高度（px）：依原始碼行數估算，夾在上下限之間（§5.4） */
+/**
+ * 骨架預留高度（px）：依「原始碼行數 × 圖種係數」估算，夾在上下限之間（§5.4）。
+ * 係數是 Task 162 以範例圖在內文欄寬實測校正的：橫向流程圖每行最矮、時序圖與狀態圖每行最高。
+ * 估得準，骨架換成圖時版面幾乎不跳（捲動還原在圖畫好之前就做完了）。
+ */
 export const MMD_H_MIN = 160;
-export const MMD_H_MAX = 480;
-export const MMD_H_PER_LINE = 28;
-export function mermaidHeight(lines: number): number {
-  return Math.round(Math.min(MMD_H_MAX, Math.max(MMD_H_MIN, lines * MMD_H_PER_LINE)));
+export const MMD_H_MAX = 520;
+export const MMD_H_PER_LINE: Record<string, number> = {
+  "flowchart-lr": 28,
+  flowchart: 48,
+  sequenceDiagram: 50,
+  classDiagram: 44,
+  stateDiagram: 72,
+  "stateDiagram-v2": 72,
+  erDiagram: 44,
+  gantt: 22,
+  pie: 40,
+  "": 36,
+};
+/** 圖種＋方向 → 係數的鍵（flowchart／graph 的 LR、RL 視為橫向） */
+function heightKey(src: string): string {
+  const kind = mermaidKind(src);
+  if (kind === "flowchart" || kind === "graph") {
+    const head = src.split("\n").find((l) => l.trim() && !l.trim().startsWith("%%")) ?? "";
+    return /\b(LR|RL)\b/.test(head) ? "flowchart-lr" : "flowchart";
+  }
+  return kind in MMD_H_PER_LINE ? kind : "";
+}
+export function mermaidHeight(src: string): number {
+  const lines = src.split("\n").filter((l) => l.trim() && !l.trim().startsWith("%%")).length;
+  const per = MMD_H_PER_LINE[heightKey(src)];
+  return Math.round(Math.min(MMD_H_MAX, Math.max(MMD_H_MIN, lines * per)));
 }
 
 // lucide「workflow」（與 VizZoom 的 icon="diagram" 同一個圖示）
@@ -332,7 +358,7 @@ function buildMermaid(node: MdNode, ctx: WalkCtx): void {
 
   const body = h("div", { className: ["nc-viz__b"] }, [
     h("div", { "data-nc-viz-body": "" }, [
-      h("div", { className: ["nc-mmd__stage"], style: `--mmd-h: ${mermaidHeight(src.split("\n").length)}px`, "aria-busy": "true" }),
+      h("div", { className: ["nc-mmd__stage"], style: `--mmd-h: ${mermaidHeight(src)}px`, "aria-busy": "true" }),
       h("p", { className: ["nc-mmd__err"], role: "alert", hidden: true }),
       fallbackEl,
     ]),
