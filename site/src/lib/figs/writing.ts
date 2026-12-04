@@ -26,7 +26,7 @@ export const WRITING: Record<string, Fig> = {
     caption: "程式碼塊分解圖：圍欄原文渲染成帶標題列、行號與高亮列的程式碼塊。",
     layers: [
       { id: "note", kind: "file", ref: 10, name: "圍欄原文", to: "基本寫法", slab: 12, box: [10, 10, 310, 210], p: { text: "setup.md" } },
-      { id: "code", kind: "code", ref: 12, name: "行號與整行高亮", to: "檔名與整行高亮", also: ["行內-code","程式碼註解"], box: [30, 40, 290, 190], p: { text: "src/lib/auth.ts", n: 8, on: 2 } },
+      { id: "code", kind: "code", ref: 12, name: "行號與整行高亮", to: "檔名與整行高亮", also: ["mermaid-圖","行內-code","程式碼註解"], box: [30, 40, 290, 190], p: { text: "src/lib/auth.ts", n: 8, on: 2 } },
       { id: "chips", kind: "chips", ref: 14, name: "標題列與複製鈕", to: "複製鈕", box: [30, 12, 290, 36], p: { items: ["TS", "auth.ts", "copy"], on: 2 } },
       { id: "rules", kind: "table", ref: 16, name: "內建上色規則", to: "上色規則", box: [170, 90, 310, 200], p: { items: ["類別", "寫法"], on: 1 } },
       { id: "callout", kind: "note", ref: 18, name: "提示框與分頁", to: "提示框與分頁", side: "l", box: [20, 120, 150, 210], p: { text: ":::tip" } },

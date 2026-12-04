@@ -59,7 +59,19 @@ NoteCraftApp 不使用 Shiki 這類依語言切換的高亮器，而是用一套
 
 <MdDemo id="codeblockColor" />
 
-```` ```mermaid ```` 這類圍欄只會顯示成一般程式碼，不會畫成圖。要畫圖請用 [@ai-visualize 標記](/docs/guides/ai-markers/)。
+## Mermaid 圖
+
+語言寫 `mermaid` 的圍欄會畫成圖（流程圖、時序圖、甘特圖、類別圖、狀態圖等，[Mermaid](https://mermaid.js.org/) 支援的都可以）。`title=` 是圖說，寫在圖的下方：
+
+<MdDemo id="mermaid" />
+
+- 圖套用筆記頁的配色，不用自己指定主題。標題列的「複製原始碼」複製的是 mermaid 原文
+- 圖要等讀者捲到附近才畫，畫好之前先顯示灰色的骨架
+- 語法寫錯不會讓 build 失敗：頁面上改顯示原始碼，上面一行紅字標出錯在哪一行
+- 在 NoteCraftApp 裡，圖畫好後標題列會多一顆放大鈕，可以平移、縮放、匯出 PNG（這個官網的示範沒有）
+- 圖裡的文字不進全文搜尋；`:ref` 的預覽卡也不畫圖，只顯示一個連到原文的提示
+
+Mermaid 是給你自己手寫的圖用的。[@ai-visualize 標記](/docs/guides/ai-markers/)生成的元件不會用 Mermaid，要 AI 依內容設計的圖，請用標記。
 
 ## 行內 code
 
