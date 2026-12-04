@@ -322,7 +322,7 @@ trim 前後空白 → 過濾空字串 → 同篇內不分大小寫去重（保�
 
 ## 工作慣例
 
-- **範例筆記**（2026-10-31）：`src/content/notes/` 只顯示 handoff 的 4 篇範例（`md-basics`、`md-advanced`、`md-viz`、`annual-leave-spec`），官網 Demo 也取自這裡；舊筆記仍在硬碟上、由 `.notecraft/ignore.json` 逐篇排除（拿掉該行即恢復），舊系列移到 `series.registry.ts` 的 `ARCHIVED_SERIES`。資料檔不排除
+- **範例筆記**（2026-10-31）：`src/content/notes/` 只顯示 handoff 的 4 篇範例（`md-basics`、`md-advanced`、`md-viz`、`annual-leave-spec`），官網 Demo 也取自這裡；舊筆記集中在 `src/content/notes/ignored/`（2026-12-04 搬入），由 `.notecraft/ignore.json` 的 `/ignored/` 整個排除（要恢復某篇就搬回 `src/content/notes/`），舊系列移到 `series.registry.ts` 的 `ARCHIVED_SERIES`（slug 帶 `ignored/` 前綴）。資料檔不排除
 
 - AI 視覺化**不在 CI 階段執行**，僅由作者於本機 Claude Code 對話觸發，產出隨原始碼一起 commit
 - Dashboard 統計於 `astro build` 階段透過 Content Collections 預計算為 JSON，**無執行時 API**
