@@ -4,7 +4,7 @@ Project Name: NoteCraft — 筆記內文的 ```mermaid 圍欄渲染成圖
 文件版本: v0.1.0
 開發模式: Waterfall
 技術選型: 新增依賴 `mermaid`（12.x，瀏覽器端 lazy 載入）；其餘沿用既有技術棧
-文件狀態: 已定案（2026-12-04）—— 做法、外框、錯誤顯示、官網與 §12 的 9 題全數確認（§13）；待拆 Task 161–164
+文件狀態: 已定案（2026-12-04）—— 做法、外框、錯誤顯示、官網與 §12 的 9 題全數確認（§13）；已拆 Task 161–164（§14）
 文件作者: 建宇
 建立日期: 2026-12-04
 更新日期: 2026-12-04
@@ -253,7 +253,7 @@ mermaid 的 parser 需要 DOM（DOMPurify），在 Node 裡要靠 jsdom 或瀏�
 
 預覽卡用佔位的理由：`RefLayer` 是複製模板 DOM 進浮層，若要畫圖得在浮層裡再跑一次 mermaid，且浮層尺寸小、會延遲出現。
 
-佔位要連到原文，codeblock 需要知道 define 所在筆記的網址：由 defs 核心在建模板時把 `href` 寫進模板節點的 `data-href`，codeblock 讀祖先的這個屬性（只新增屬性，不改 defs 既有輸出）。
+佔位要連到原文，codeblock 需要知道 define 所在筆記的網址：`templateFor()` 建的模板節點本來就帶 `data-href`（已經 `withBase` 過），codeblock 讀祖先的這個屬性即可，**defs 核心不用改**。
 
 ---
 
@@ -348,7 +348,9 @@ Q1–Q9 全部採建議：
 
 ---
 
-## 14. 實作順序（預定 Task 161–164）
+## 14. 實作順序（Task 161–164）
+
+對應 `docs/tasks/` 的 [Task 161](tasks/task-161-mermaid-deps-codeblock.md)–[Task 164](tasks/task-164-mermaid-fixture-docs-release.md)（`docs/tasks/README.md` 的 mermaid 一節）。
 
 1. **Task 161**：依賴與 build 期 DOM —— `package.json`（`mermaid`、`engines`）、codeblock 的 mermaid 分支、模板內的佔位、`.nc-mmd` 樣式（只有骨架與外框）、V1、V2
 2. **Task 162**：瀏覽器端渲染 —— `mermaid-render.ts`、筆記頁 script、配色、錯誤狀態、VizZoom 掛載（`icon: "diagram"`）、預留高度係數校正、V3–V8
@@ -363,7 +365,6 @@ Q1–Q9 全部採建議：
 | --- | --- |
 | `package.json`、`package-lock.json` | `mermaid`、`engines.node`（Q2）、版本 1.17.0 |
 | `src/lib/remark-notecraft-codeblock.ts` | mermaid 分支、模板內佔位 |
-| `src/lib/remark-notecraft-defs-core.ts` | 模板節點多一個 `data-href`（§8） |
 | `src/lib/mermaid-render.ts` | 新增：`enhanceMermaid`、token 對照 |
 | `src/pages/notes/[...slug].astro` | 底部 script 呼叫 `enhanceMermaid` |
 | `src/components/islands/VizZoom.tsx` | `icon` 多 `"diagram"` |
