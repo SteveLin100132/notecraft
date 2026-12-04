@@ -479,7 +479,8 @@ async function ensureBuild(cwd, notesDir, cacheDir, force, userCwd) {
 async function serveStatic(distDir, req, res, injectHtml) {
   const url = new URL(req.url || "/", "http://127.0.0.1");
   let pathname = decodeURIComponent(url.pathname);
-  if (pathname.includes("\0") || pathname.includes("..")) {
+  // 只擋「..」這個路徑段：Astro 產出的檔名會含連續的點（`_...slug_.astro_astro_type_script_….js`），以子字串比對會把筆記頁的 script 擋成 400
+  if (pathname.includes("\0") || pathname.split(/[\\/]/).includes("..")) {
     res.statusCode = 400;
     res.end("bad url");
     return;

@@ -10,6 +10,7 @@
 - **動畫 / 互動**：`motion`（Framer Motion，npm 套件名即 `motion`，**勿與舊 motion.js 混淆**）
 - **圖表**：`recharts`（標準圖表）、`d3`（非標準）、手寫 SVG（流程 / 時序 / 架構圖優先）
 - **3D**：`three`（~0.187.0，只用於「空間關係本身是重點」的生成元件；等角 Orthographic + OrbitControls，v1.15.0，[docs/notecraft-generated-three.md](docs/notecraft-generated-three.md)）
+- **Mermaid**：`mermaid`（作者手寫的 ```mermaid 圍欄，瀏覽器端 lazy 載入；v1.17.0，[docs/notecraft-mermaid.md](docs/notecraft-mermaid.md)）
 - **數學公式**：`remark-math` + `rehype-katex`（筆記內文的 `$…$`／`$$…$$`；KaTeX CSS 只在筆記頁載入，v1.14.0）
 - **搜尋**：`pagefind`（build 階段索引）
 - **部署**：Netlify 靜態部署，**無 Function、無執行時 API**
@@ -115,6 +116,8 @@ status: pending | generated | locked | failed
 | 空間關係本身是重點（層疊、拓撲遠近） | `three` 等角 3D（規範與骨架在 content-visualize SKILL.md「3D 元件（three）」；先問「畫成等角 SVG 會不會損失資訊」） |
 | 複合需求 | 組合上述，不要二選一 |
 
+作者在筆記裡手寫的 ```mermaid 圍欄會渲染成圖（v1.17.0）；**AI 生成（四個 Subagent）仍不用 mermaid**，`mermaid` 也不在生成元件白名單裡。
+
 ### 樣式規範
 
 色票、字級、間距、圓角、陰影一律遵循外部 **`trendlink-design` Skill**。生成元件前先讀取其 SKILL.md，優先使用其 token / class，**不要硬編碼色碼**。僅在 prompt 明確要求跳脫設計系統時例外，並在對話中說明。
@@ -177,6 +180,11 @@ status: pending | generated | locked | failed
   語法**不加 handoff 的別名**（`warning` 不是 `warn`、`{collapsible open}` 不是 `fold`、`<PluginView src>`）。新語法：`:::code-group`（分頁名取 `title=`）、`:::details[問題]{open}`（連續的包成 `.nc-dets`）、`:::figures`、`:::dl`（每項以粗體開頭）、`==螢光==`、` ```diff `（`lang=ts` 指定內容語言）、`$…$`；步驟多 `err`／`skip`，寫了 `status` 才有狀態 pill（`.is-set`）。
   `.nc-viz`（GeneratedFrame）裡的標題屬於元件，不套品牌的底線與金線、不插錨點；**放大檢視（VizZoom）與「複製提示詞」維持原樣**。待生成標記在原位畫（`data-pagefind-ignore`），文首不再列。目錄**維持 H1–H3**。不做暗色模式。
   改了 remark plugin 要重啟 dev server；驗收 fixture `node scripts/fixtures/note-page-sample.mjs --out tmp/note-page-ws`（再用 launch.json 的 `note-page-fixture-win`）或 `--build`
+- **Mermaid 圖**（v1.17.0，[docs/notecraft-mermaid.md](docs/notecraft-mermaid.md)）：```mermaid 圍欄由 `remark-notecraft-codeblock.ts` 在 build 期輸出 `figure.nc-viz.nc-mmd[data-nc-mermaid]`（標題列、預留高度的骨架、隱藏的錯誤列與備援程式碼塊），
+  瀏覽器端由 `lib/mermaid-render.ts` 的 `enhanceMermaid` 捲到附近才 `import("mermaid")`、一次畫一張；**模組頂層不碰 window／document、不 import `@/…`**（官網 `site/src/lib/nc-enhance.ts` 也用它），放大檢視由呼叫端注入（app 是 `lib/mermaid-zoom.ts` 以 `createRoot` 掛 VizZoom，官網不掛）。
+  配色是 `theme: "base"` 加 `MMD_TOKENS`（themeVariables → `--wb-*`，`check:wb` 斷言 token 都在 `:root`）；`securityLevel: "strict"`、`htmlLabels: false`。語法錯誤 dev／正式都一樣：退回程式碼塊＋一行錯誤（`mermaidErrorLine`），不讓 build 失敗。
+  `data-nc-viz-body` 不可拿掉（VizZoom 的搬移目標）；整個 figure 帶 `data-pagefind-ignore`；預覽卡模板（`data-nc-def-templates` 底下）改輸出 `.nc-inc-ph` 佔位、不畫圖；預留高度依圖種係數（`MMD_H_PER_LINE`），figure 設 `overflow-anchor: none`。
+  非 mermaid 圍欄的輸出由 `scripts/checks/mermaid-codeblock.mjs` 的快照雜湊鎖住。整合驗證 `node scripts/fixtures/mermaid-sample.mjs --build`（`--out <dir>` 只寫工作區）
 - **多個筆記資料夾同時執行**（v1.16.0，[docs/notecraft-multi-instance.md](docs/notecraft-multi-instance.md)）：Astro 的 content layer 狀態（`.astro/data-store.json`、`node_modules/.astro/`）放在 root 底下、不分筆記資料夾，
   所以 viewer 的 astro 一律在**每個筆記資料夾一份的執行目錄** `~/.notecraft/cache/<hash>/app/` 跑（`bin/run-root.mjs`；複製 `package.json` 的 `files` 扣掉 `bin/` 等，`node_modules` 是連到 `app-<version>` 的連結，Windows 用 junction）。
   **主 repo（packageRoot 有 `.git`）不用執行目錄**（要改 `src` 即 HMR），仍不支援多開；`NOTECRAFTAPP_DEV=1` 的 pack 套件會用、且每次啟動重新同步。

@@ -4,7 +4,7 @@ Project Name: NoteCraft — 筆記內文的 ```mermaid 圍欄渲染成圖
 文件版本: v0.1.0
 開發模式: Waterfall
 技術選型: 新增依賴 `mermaid`（12.x，瀏覽器端 lazy 載入）；其餘沿用既有技術棧
-文件狀態: 已定案（2026-12-04）—— 做法、外框、錯誤顯示、官網與 §12 的 9 題全數確認（§13）；已拆 Task 161–164（§14）
+文件狀態: 已實作（2026-12-04，notecraftapp v1.17.0）—— Task 161–164 完成，與規格不同之處與驗證結果見 §16
 文件作者: 建宇
 建立日期: 2026-12-04
 更新日期: 2026-12-04
@@ -366,10 +366,42 @@ Q1–Q9 全部採建議：
 | `package.json`、`package-lock.json` | `mermaid`、`engines.node`（Q2）、版本 1.17.0 |
 | `src/lib/remark-notecraft-codeblock.ts` | mermaid 分支、模板內佔位 |
 | `src/lib/mermaid-render.ts` | 新增：`enhanceMermaid`、token 對照 |
+| `src/lib/mermaid-zoom.ts` | 新增：以 `createRoot` 掛 VizZoom（實作時拆出，見 §16） |
+| `bin/notecraftapp.mjs` | `serve` 的路徑檢查（實作時發現的既有問題，見 §16） |
 | `src/pages/notes/[...slug].astro` | 底部 script 呼叫 `enhanceMermaid` |
 | `src/components/islands/VizZoom.tsx` | `icon` 多 `"diagram"` |
 | `src/styles/global.css` | prose 區段加 `.nc-mmd*` |
 | `scripts/checks/mermaid-codeblock.mjs` | 新增（V1） |
 | `scripts/fixtures/mermaid-sample.mjs` | 新增（§11.1） |
-| `site/package.json`、`site/src/lib/nc-enhance.ts`、`site/src/content/docs/writing/code-blocks.mdx` | §9 |
+| `site/package.json`、`site/src/lib/nc-enhance.ts`、`site/src/lib/md-demos.ts`、`site/src/lib/figs/writing.ts`、`site/src/content/docs/writing/code-blocks.mdx` | §9 |
 | `docs/notecraft-workbench-note-page.md`、`docs/tasks/README.md`、`CLAUDE.md`、`CHANGELOG.md` | 文件與發版 |
+
+## 16. 實作記錄（2026-12-04，Task 161–164）
+
+### 與規格不同的地方
+
+- **預留高度依圖種**：只看行數的估計誤差太大（橫向流程圖偏高、甘特圖偏矮），改成「非空白、非 `%%` 的行數 × 圖種係數」，夾在 160–520px。係數在 `MMD_H_PER_LINE`（`flowchart` LR／RL 28、TD 48、sequence 50、class 44、state 72、er 44、gantt 22、pie 40、其他 36）。實測 fixture 的五種圖，預留與實際高度差在 30px 內
+- **render 容器是 stage**：`mermaid.render(id, src, stage)` 把 stage 當暫存容器，甘特圖等依容器寬度排版的圖才會照內文欄寬畫（傳 body 時會畫成整個視窗寬再縮小，字變得很小）
+- **捲動錨定**：figure 設 `overflow-anchor: none`。圖畫好、高度改變時，瀏覽器的捲動錨定會把視窗往下推；關掉後只剩載入或還原捲動當下約 20px 的偏移（見「已知限制」）
+- **錯誤訊息**：mermaid 的 parse error 會列出所有預期的 token，改由 `mermaidErrorLine` 整理成「第 N 行無法解析（遇到 'X'）」，上限 160 字；**不放 `title`**（無障礙樹會把完整的長訊息念出來）
+- **放大檢視拆成 `mermaid-zoom.ts`**：`mermaid-render.ts` 不能 import `@/…`（官網沒有這個 alias），所以放大鈕由呼叫端以 `mountZoom` 注入
+- **甘特圖的 crit 色**：預設是亮紅，改成 `critBkgColor: --wb-a-danger-12`、`critBorderColor: --wb-danger`
+- **code-group 裡的圖**：外框在分頁面板裡改成無框、無圓角，避免雙層框
+- **官網的圖版零件**：`check-figs` 要求每個 `##` 小節都有零件涵蓋，「Mermaid 圖」併進程式碼塊零件的 `also`（不重拍圖版）
+- **`serve` 的 400（既有問題）**：`serveStatic` 以子字串擋 `..`，Astro 產出的 `_...slug_.astro_astro_type_script_….js` 被回 400，`serve` 模式下筆記頁整段 script（分頁、複製、註解、mermaid）都沒作用。改成只擋 `..` 路徑段；後面的 `path.relative` 檢查仍防路徑穿越
+
+### 驗證
+
+- `scripts/checks/mermaid-codeblock.mjs`（併入 `check:wb`）：figure 結構、`data-nc-viz-body`、圖說、`mermaidKind`、預留高度、大小寫、**非 mermaid 圍欄輸出的快照雜湊**、模板內佔位、`MMD_TOKENS` 都在 `:root`、`mermaid-render.ts` 頂層不碰 window／document、`mermaidErrorLine`
+- `node scripts/fixtures/mermaid-sample.mjs --build`：9 張圖（含錯誤、分頁、收合、定義裡的）、include 照畫、預覽卡佔位、對照筆記不預載、頁面 script 只以 `import()` 載入 mermaid、產物無本機路徑
+- V9（viewer，`npm pack`＋`NOTECRAFTAPP_DEV=1`）：`build` 由 fixture 涵蓋；`serve` 與 `view` 以 headless Chromium 捲完整頁，8 張畫成圖並掛上放大鈕、錯誤那張退回程式碼塊；`serve` 的對照筆記 0 個 mermaid 請求
+- 瀏覽器（dev）：五種圖、錯誤狀態不留 body 暫存元素、code-group／details 顯示後才畫、放大與 Esc、include、ref 預覽卡佔位、`np-o` 主題、骨架動畫
+- 官網：code-blocks 頁示範畫圖、切到錯誤範例顯示錯誤列、改原文後重畫；md-vs-mdx 頁 0 個 mermaid 請求
+- 大小：`node_modules` 增加約 199 MB（`mermaid` 本身約 134 MB）；`mermaid.core` chunk 683 KB（gzip 約 166 KB），`flowDiagram` gzip 約 21 KB、`sequenceDiagram` gzip 約 31 KB
+- **Q7 實測結論**：`htmlLabels: false` 定案。SVG 文字的長中文標籤 mermaid 會自己換行（fixture 的 30 字標籤分成五行、未被裁切），放大與匯出 PNG 都穩定
+
+### 已知限制
+
+- 頁面載入或還原捲動位置的當下，若視窗內正好有圖剛畫好，可能有約 20px 的位移（`overflow-anchor: none` 擋掉了渲染中的累積位移，這一次的原因未查出）
+- Browser pane 隱藏、或分頁在背景時 IntersectionObserver 不觸發，圖會停在骨架，回到前景才畫
+- 圖裡的文字不進 pagefind（Q5 的決定）

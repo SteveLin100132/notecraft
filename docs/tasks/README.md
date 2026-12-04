@@ -919,7 +919,9 @@ npx viewer 沒安裝任何外掛時，`/plugins` 仍列出 ER Diagram 與 API �
 > **本批最大風險**：[Task 150](task-150-er-diagram-edges-refactor.md) 與 [Task 152](task-152-er-crowfoot-markers.md) —— Diagram 的量測與縮放最容易微妙地壞掉而 build 全綠，兩者都附並排比對。
 > 其次是**父端／子端搞反**：符號整個顛倒也不容易一眼看出，由 Task 151 的斷言與 Task 152 的驗收逐條對照。
 
-## 筆記內文 ```mermaid 圍欄渲染成圖（notecraftapp v1.17.0）
+## 筆記內文 ```mermaid 圍欄渲染成圖（notecraftapp v1.17.0）✅ 已完成（2026-12-04）
+
+> **已完成（2026-12-04）**：Task 161–164 全部實作並逐 Task commit 於 `feat/mermaid-codeblock`。與規格不同之處與驗證結果回填於規格 §16「實作記錄」。
 
 規格 [notecraft-mermaid.md](../notecraft-mermaid.md)（做法、外框、錯誤顯示、官網與 §12 的 9 題已於 2026-12-04 定案，紀錄見該文件 §13）。
 

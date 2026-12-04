@@ -6,6 +6,31 @@
 
 ## [Unreleased]
 
+## [1.17.0] - 2026-12-04
+
+<!-- 重點：筆記裡的 ```mermaid 會畫成圖 -->
+
+### 新增
+
+- 筆記裡語言寫 `mermaid` 的程式碼區塊會畫成圖（流程圖、時序圖、甘特圖、類別圖、狀態圖等），配色跟著筆記頁主題，`title="…"` 是圖說（設計文件 `docs/notecraft-mermaid.md`）。圖在捲到附近時才載入、畫好前顯示骨架，沒有 mermaid 的頁面不會多下載任何東西
+- 圖的標題列有「複製原始碼」與「放大檢視」（平移、縮放、匯出 PNG）
+- 語法寫錯不會讓 build 失敗：頁面上改顯示原始碼，上面一行標出錯在哪一行；開發模式與正式站都一樣
+- `::include` 嵌入的定義裡的圖照常畫；`:ref` 的預覽卡不畫圖，顯示一個連到原文的提示。圖不進全文搜尋
+
+### 變更
+
+- 需要 Node.js 22.12 以上（`mermaid` 套件的需求）。安裝後的套件大小約增加 200 MB（`node_modules`）
+
+### 修正
+
+- `serve` 模式下筆記頁的 script 被回 400（檔名含連續的點，被誤判成路徑穿越），分頁切換、複製鈕、程式碼註解等互動都沒有作用。現在只擋 `..` 這個路徑段
+
+### 內部
+
+- 新依賴 `mermaid` ^12.4.1（app 與官網）；瀏覽器端渲染在 `src/lib/mermaid-render.ts`，app 與官網共用，build 期 DOM 由 `remark-notecraft-codeblock.ts` 輸出
+- 斷言 `scripts/checks/mermaid-codeblock.mjs`（併入 `check:wb`，含非 mermaid 圍欄輸出的快照雜湊）；整合驗證 `node scripts/fixtures/mermaid-sample.mjs [--build]`
+- AI 生成（`@ai-visualize`）仍不用 mermaid，`mermaid` 不在生成元件白名單
+
 ## [1.16.1] - 2026-11-25
 
 <!-- 重點：init-skill 裝出來的 Subagent 與 Skill，frontmatter 回到第一行，rulesync 等工具讀得到 -->

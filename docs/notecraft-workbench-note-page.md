@@ -200,6 +200,7 @@ handoff 的 `md-*` 名稱只作為對照表（附錄 A）。
 | 數學 | `$…$`、`$$…$$` | Q4 |
 | 定義清單 | Q5 | Q5 |
 | 螢光 `==文字==` | Q5 | Q5 |
+| Mermaid 圖（v1.17.0） | ```` ```mermaid ````，`title=` 當圖說 | codeblock 輸出 `.nc-viz.nc-mmd` 外框與骨架，瀏覽器端 lazy 載入 mermaid 畫圖；規格見 [notecraft-mermaid.md](notecraft-mermaid.md) |
 
 ### 5.3 程式碼區塊
 
