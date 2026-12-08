@@ -952,7 +952,9 @@ AI 生成（`@ai-visualize`）仍不用 mermaid。
 > - 驗畫面前確認 Browser pane **可見**，否則 IntersectionObserver 不會觸發
 > - **每次 commit 只 add 本 Task 的檔案**
 
-## 視覺化外框：收合與放大檢視改版（notecraftapp v1.18.0）
+## 視覺化外框：收合與放大檢視改版（notecraftapp v1.18.0）✅ 已完成（2026-12-08）
+
+> **已完成（2026-12-08）**：Task 165–168 全部實作並逐 Task commit 於 `docs/viz-frame-fold-zoom`。與規格不同之處與驗證結果回填於規格 §16「實作記錄」。
 
 規格 [notecraft-viz-frame.md](../notecraft-viz-frame.md)（方向、外觀與 §12 的 11 題已於 2026-12-08 定案，紀錄見該文件 §15）。
 設計稿：Claude Design 畫布 notecraft 的「NoteCraft 視覺化外框 收合與放大 提案」「NoteCraft 視覺化外框 Demo」「NoteCraft 放大檢視 視覺方案」（方案 1）。
@@ -974,7 +976,7 @@ AI 生成（`@ai-visualize`）仍不用 mermaid。
 
 **順序**：165 → 166 → 167 → 168（167 需要 166 的 `.nc-viz__bi` 包層與 `title` prop）。
 
-> **交付節奏**：全程在 `feat/viz-frame` 單一分支上，依 Task 逐步 commit，**Task 168 完成後開 PR 併回 main**。
+> **交付節奏**：全程在單一分支上（實作時沿用 `docs/viz-frame-fold-zoom`，原訂 `feat/viz-frame`），依 Task 逐步 commit，**Task 168 完成後開 PR 併回 main**。
 > 每個 commit 都要能通過 `npx tsc --noEmit && npx astro build`（tsc 看有沒有新增錯誤）與 `npm run check:wb`（Node 22.12+；本機 shell 預設 Node 16，先 `nvm use`）。
 >
 > **幾條貫穿整批的規則**：

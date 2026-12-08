@@ -1,15 +1,15 @@
 ---
 Project Name: NoteCraft — 視覺化外框的收合與放大檢視改版
 文件類型: Design Document
-文件版本: v0.1.0
+文件版本: v1.0.0
 開發模式: Waterfall
 技術選型: 不新增依賴；沿用 React island、`CanvasViewport`、`lib/wb-escape.ts` 與 workbench.css 既有元件
-文件狀態: 規格確認（2026-12-08）—— 方向與外觀已確認（§3），§12 的 Q1–Q11 已逐題確認（§15.2），待實作
+文件狀態: 已實作（2026-12-08，notecraftapp 1.18.0）—— 與規格不同之處見 §16
 文件作者: 建宇
 建立日期: 2026-12-08
 更新日期: 2026-12-08
 依賴文件: docs/notecraft-workbench-note-page.md（prose 區段、`.nc-viz` 外框、`.np-host` 版面）、docs/notecraft-mermaid.md（§5.5 Mermaid 的放大檢視）、docs/notecraft-workbench-loading-transitions.md（捲動還原）、docs/notecraft-workbench.md（§4.5 Escape 堆疊、Header／Toolbar／Drawer）、docs/notecraft-er-docs.md（ER 內嵌的「展開全寬」）
-分支: docs/viz-frame-fold-zoom（本文件）；實作另開 feat/viz-frame
+分支: docs/viz-frame-fold-zoom（本文件與實作，Task 165–168 逐 Task commit）
 預計版本: notecraftapp 1.18.0（minor：外框多了收合，放大檢視換外觀；既有筆記不必改）
 設計稿: Claude Design 畫布 notecraft 的三頁 ——「NoteCraft 視覺化外框 收合與放大 提案」「NoteCraft 視覺化外框 Demo」「NoteCraft 放大檢視 視覺方案」（方案 1）
 ---
@@ -460,3 +460,43 @@ ER plugin 不改。兩顆鈕的分工：外框標題列的「放大檢視」是�
 
 - 放大層的 z-index 沿用 `workbench.css` 階梯原本保留給 VizZoom 的 900，不新增 `--wb-z-vizzoom`（§5.2）
 - Skill／Agent 的改動逐檔列入 §13，含 note-scanner（§9）
+
+---
+
+## 16. 實作記錄（2026-12-08）
+
+Task 165–168 逐 Task commit 於 `docs/viz-frame-fold-zoom`（規格原本寫實作另開 `feat/viz-frame`；為了不在共用的工作目錄切換分支，實作直接接在文件分支上）。
+
+### 16.1 與規格不同之處
+
+| 項目 | 規格 | 實作 | 原因 |
+| --- | --- | --- | --- |
+| 一開始就收合的外框 | §4.5：收合的節點不會進入視窗，IntersectionObserver 不會觸發 | 只靠 `grid-template-rows: 0fr` 時，高度 0 的元素捲進畫面仍會觸發 `client:visible`（零面積目標算相交）。改成：還沒手動切換過、且初始是收合的外框，`[data-nc-viz-body]` 設 `display: none`；手動切換後一律有 `is-fold`／`is-open`，走高度動畫 | 確保「展開前不 hydrate、不畫 Mermaid」真的成立 |
+| Mermaid 的放大鈕 | §4.3：收合時放大檢視也能直接開 | Mermaid 的放大鈕是圖畫好之後才掛上（v1.17.0 的做法），收合中的 Mermaid 圖沒有放大鈕，展開後才出現 | 收合中的圖刻意不畫（§4.5），維持既有掛載時機 |
+| 摘要列的 `hidden` | §4.2：`viz-fold.ts` 同步摘要列的 `hidden` | 摘要列的顯示完全交給 CSS，不用 `hidden` 屬性；JS 只同步 `aria-expanded` 與 `inert` | `hidden` 和 CSS 的初始狀態會打架（讀者偏好「全部展開」時 SSR 的 `hidden` 會晚一拍才拿掉）；`display: none` 本身就不進無障礙樹 |
+| 放大層的矩形 | §5.2：量 `.wb-main` 與頁籤列 | 量 `#nc-main`（`.wb-main`）與 `.nc-main-pane`，兩者頂端的差就是頁籤列高度，再交給 `zoomRect` | 頁籤列有 island 與預繪層兩份 DOM，用 pane 的位置比較穩 |
+| stacking context | §5.2：確認 `.wb-main`／`.nc-main-pane` 沒有建立 stacking context | `.nc-main-pane` 因 `view-transition-name` 本來就是 stacking context。比照 Drawer，放大層開著時 `.nc-main-pane:has(.nc-vz)` 設 `z-index: 7`，蓋過頁籤列與手機漢堡鈕；Palette（1000）、ToastHost（950）仍在上方（實測 ⌘K 開在放大層之上） | |
+| 適合寬度的 Mermaid | §8：SVG 解除 `max-width` | `width: 100%`、`max-width: 100%`，另加 `max-height`（主區高度扣掉頁首），避免很高的圖被放到超出畫面 | |
+| 手機頁首 | §5.6：次要按鈕收進「⋯」，沿用 MoreMenu | 「⋯」用既有的 `.wb-menu`／`.wb-menu-item`；`Esc` 提示在 ≤ 860 隱藏 | |
+| `mermaid-zoom.ts` 傳 `title` | Task 167 | 沒有改：Mermaid 沒有 `title` 屬性（圍欄的 `title=` 是 figcaption），`zoomTitle` 本來就退回 caption 第一句 | |
+| Skill 版本 | — | content-visualize `2.2.0-alpha.1`（沿用 `-alpha.1` 後綴慣例） | |
+
+### 16.2 驗證結果
+
+- `npm run check:wb`（含新的 `viz-frame.mjs`、`viz-zoom-css.mjs` 與更新過的 `mermaid-codeblock.mjs`、`note-theme-prepaint.mjs`）、`npm run check:upd` 通過；非 mermaid 圍欄的快照雜湊不變
+- `npx tsc --noEmit` 維持 40 個既有錯誤、沒有新增；`npx astro build` 通過
+- `node scripts/fixtures/viz-frame-sample.mjs --build`（npm pack 的套件、`NOTECRAFTAPP_DEV=1`）通過；fixture 工作區以 dev server 開啟實測：hash 指到收合外框裡的段落時自動展開、寬流程在適合寬度下排成一列
+- Browser pane 實測（1440×900、375×812）：
+  - 收合：作者設定、設定頁三種偏好、重新載入後第一次繪製即正確；一開始收合的生成元件展開前未 hydrate、Mermaid 展開後才畫、ER 內嵌未 hydrate；設定頁新的一列
+  - 放大：適合寬度（Header、麵包屑、pill、Toolbar）、自由縮放（點陣畫布、100%、節點搬進畫布）、Esc 關閉後捲動位置不變、節點歸位、焦點回到觸發鈕、`#nc-scroll` 的 overflow 還原
+  - ER 內嵌：放大後再按 ER 的展開全寬，第一次 Esc 收 ER、第二次關放大層
+  - 手機：直接進自由縮放，次要按鈕收進「⋯」
+  - ⌘K 的 Palette 開在放大層之上，Esc 只關 Palette
+
+### 16.3 已知限制與後續
+
+- 官網 `site/` 的 `npm run build` 在本機失敗於 `/docs/intro/architecture`（`ArchExplode` 的 `useState` 讀到 null，React 重複載入）；換回改動前的 `nc-enhance.ts` 一樣失敗，與本需求無關，另案處理。`site/scripts/sync-nc-prose.mjs` 已確認抽得到收合的樣式
+- 官網 `/docs/guides/zoom/` 的圖版（`<Plate name="zoom">`）是舊外觀，已從頁面拿掉，待重新截圖後補回
+- 自由縮放的紙張下限 880 沿用舊版，手機上會縮到約 35%；之後可依主區寬度調低下限
+- 沒有 caption 也沒有 `title` 的 Mermaid 圖，放大層標題是「Mermaid · <slug>-mermaid-<n>」，可讀性普通
+

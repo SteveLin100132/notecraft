@@ -6,6 +6,28 @@
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-08
+
+<!-- 重點：視覺化外框可以收合；放大檢視改成蓋住主區、以真實寬度排版 -->
+
+### 新增
+
+- 視覺化外框（AI 生成元件、`<PluginView>` 內嵌、Mermaid 圖）的標題列最左可以收合，收合後只留標題列和一行摘要（caption 的第一句）。網址的錨點指到收合外框裡的內容時會自動展開，列印時一律展開（設計文件 `docs/notecraft-viz-frame.md`）
+- 作者可以把某張圖設成一開始就收合：`@ai-visualize` 標記的 `collapsed: true`、`<PluginView collapsed>`、Mermaid 圍欄的語言後面加 `collapsed`。一開始就收合的圖，展開前不載入元件、不畫 Mermaid
+- 設定頁新增「視覺化預設狀態」：依作者設定、全部展開或全部收合
+- 放大檢視的標題可以自訂：`@ai-visualize` 標記的 `title:`、`<PluginView title="…">`（預設用資料檔的 `meta.title`）
+
+### 變更
+
+- 放大檢視改成蓋住主區（頁籤列以下），外觀與工作台一致：頁首有麵包屑、標題、匯出 PNG 與「回到本文」，工具列切換「適合寬度」與「自由縮放」。適合寬度讓元件以主區的真實寬度重新排版、互動狀態完整保留；自由縮放是點狀格線的畫布，可以拖曳與縮放。手機直接進自由縮放
+- 放大檢視開著時，Sidebar、頁籤與 `⌘K` 仍可使用；`Esc` 先收 ER 圖的展開全寬，再關放大檢視
+
+### 內部
+
+- 新增 `src/lib/viz-frame.ts`（外框純函式）、`src/lib/viz-fold.ts`（收合，app 與官網共用）；`CanvasViewport` 加 `skin`／`controls`／`onScaleChange`，簡報端外觀不變
+- 斷言 `scripts/checks/viz-frame.mjs`、`viz-zoom-css.mjs`（放大層的祖先不可建立 containing block）；fixture `scripts/fixtures/viz-frame-sample.mjs`
+- content-visualize Skill 2.2.0：標記多 `title`／`collapsed`，mdx-writer 對 locked 標記只同步外框屬性，note-scanner 回報加 `frame` 欄
+
 ## [1.17.0] - 2026-12-04
 
 <!-- 重點：筆記裡的 ```mermaid 會畫成圖 -->

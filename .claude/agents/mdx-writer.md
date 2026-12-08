@@ -18,6 +18,9 @@ model: haiku
 - `prompt`：該標記的 `prompt` 原文，寫回時以 `JSON.stringify` 帶入外框的 `prompt` prop
   - **合併元件（merged-into）**：當 `GeneratedFrame` 的 `id` 是某些標記的 `merged-into` 目標、而非任一標記自己的 `id` 時（例如 frame `id: pm-project-vs-product`，來源標記 `id: pm-project-vs-product-concept` 帶有 `merged-into: pm-project-vs-product`），`prompt` 取自**被合併的來源標記**的 `prompt`；若有多個來源標記，依出現順序串接（以空行分隔）。切勿因「找不到 id 完全相符的標記」就略過 `prompt`。
 - `caption`：選用，外框底部說明；省略則不帶
+- `title`：選用，放大檢視的標題（標記的 `title:`）；省略則不帶
+- `collapsed`：選用，標記寫了 `collapsed: true` 時為 true，外框預設收合；否則不帶
+- `frameOnly`：選用。`status: locked` 的標記只改了 `title`／`collapsed` 時，主 Agent 會給 true（見下方「locked 的例外」）
 - `clientDirective`：`client:visible` 或省略
 - `newStatus`：`generated` 或 `failed`
 
@@ -40,7 +43,7 @@ model: haiku
      import GeneratedFrame from '@/components/GeneratedFrame.astro'
      import <PascalCaseId> from '@/components/generated/<id>'
 
-     <GeneratedFrame id="<id>" type="<type>" prompt={<JSON.stringify(prompt)>}{caption ? ' caption="<caption>"' : ''}>
+     <GeneratedFrame id="<id>" type="<type>" prompt={<JSON.stringify(prompt)>}{caption ? ' caption="<caption>"' : ''}{title ? ' title="<title>"' : ''}{collapsed ? ' collapsed' : ''}>
        <<PascalCaseId>{clientDirective ? ' client:visible' : ''} />
      </GeneratedFrame>
      ```
@@ -52,6 +55,14 @@ model: haiku
      - `prompt` 以 `JSON.stringify(prompt)` 的結果作為 JSX 屬性值（`prompt={"...\n..."}`），安全處理換行 / 引號 / 反引號；外框會以此提供「複製提示詞」按鈕。
 5. 若標記區塊上下方已有同名的 import，請 in-place 更新而非重複插入
 6. 若 `newStatus` 為 `failed`，則只更新 status，不插入 import / JSX
+
+### locked 的例外：只更新外框屬性（`frameOnly: true`）
+
+`status: locked` 的標記永不重新生成、`status` 也不改。唯一允許的修改是同步 `GeneratedFrame` 的 `title`、`collapsed` 兩個屬性（docs/notecraft-viz-frame.md Q10）：
+
+- 只動該標記下方那一個 `<GeneratedFrame …>` 開頭標籤的 `title="…"` 與 `collapsed`：有值就加上或改成新值，沒值就把屬性整個拿掉
+- `id`、`type`、`prompt`、`caption`、被包住的元件、import、標記本身一律不動
+- 回報時寫 `frame only`，例：`- notes/a.mdx :: leave-flow → locked, frame attrs updated (collapsed)`
 
 ### 範例：marker 原本在 code fence 內，generated 後拆 fence
 

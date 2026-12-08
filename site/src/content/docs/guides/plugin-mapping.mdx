@@ -105,4 +105,5 @@ import PluginView from "@/components/PluginView.astro";
 - `src` 的基準和 `files` 一樣是筆記資料夾，含副檔名
 - 這個檔案必須已經被 `plugins.json` 的某條規則命中，否則 build 失敗
 - 內嵌會包在和 AI 生成元件相同的外框裡，可以[放大檢視](/docs/guides/zoom/)，外框也有連到完整 `/view/` 頁面的連結
+- 加 `collapsed` 讓外框一開始是收合的；`title="…"` 是放大檢視的標題，沒寫就用資料檔的 `meta.title`
 - `options` 會蓋過規則裡的同名設定，只影響這一處；`anchor` 是完整頁連結後面附加的 hash。兩者能填什麼看各 plugin 的說明
