@@ -18,7 +18,7 @@
 //   - 只有**確實發生縮放或平移**的那一刻才 preventDefault + stopPropagation，
 //     其餘（含已達 25% / 300% 上下限）一律放行冒泡給外層頁面捲動。
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import type { CSSProperties, MutableRefObject, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 import { Crosshair, Frame, Hand, Minus, Mouse, Plus, RotateCcw, Scan } from "lucide-react";
 import type { DeckThemeTokens } from "./theme";
@@ -26,6 +26,15 @@ import { dkt } from "./theme";
 import { DGAP, DS } from "./scale";
 
 export type CanvasMode = "view" | "play" | "thumb";
+/** 外觀：deck 是簡報端原樣；workbench 是筆記頁放大檢視（Graph 檢視的點陣畫布、白卡紙張、不畫邊界遮罩）。 */
+export type CanvasSkin = "deck" | "workbench";
+
+/** controls="external" 時由 ref 暴露的操作，給放大檢視的 Toolbar 用。 */
+export interface CanvasViewportHandle {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  fit: () => void;
+}
 
 /** 縮放範圍與級距（README〈縮放參數〉）。 */
 const MIN_Z = 0.25;
@@ -85,9 +94,15 @@ export interface CanvasViewportProps {
   fitRef?: MutableRefObject<(() => void) | null>;
   /** 給定時，畫布上的 fit 操作改為呼叫它（由版型同時還原兩側）；不遞迴呼叫自己 */
   onFitRequest?: () => void;
+  /** 外觀，預設 deck（簡報端原樣）；workbench 時 skin 優先於 dark */
+  skin?: CanvasSkin;
+  /** builtin（預設）畫內建縮放控制；external 不畫，改由 ref 與 onScaleChange 交給外部 */
+  controls?: "builtin" | "external";
+  /** 縮放倍率變動時通知（外部控制顯示百分比用） */
+  onScaleChange?: (scale: number) => void;
 }
 
-export function CanvasViewport({
+export const CanvasViewport = forwardRef<CanvasViewportHandle, CanvasViewportProps>(function CanvasViewport({
   content,
   natural = 860,
   w,
@@ -100,8 +115,12 @@ export function CanvasViewport({
   emptyHint,
   fitRef,
   onFitRequest,
-}: CanvasViewportProps) {
-  const c = dkt(dark);
+  skin = "deck",
+  controls = "builtin",
+  onScaleChange,
+}, ref) {
+  const wb = skin === "workbench";
+  const c = dkt(wb ? false : dark);
   const reduced = useReducedMotion();
   const thumb = mode === "thumb";
   const empty = !thumb && content == null;
@@ -283,6 +302,14 @@ export function CanvasViewport({
   );
   const goHundred = useCallback(() => animate(() => zoomAt(1, 0, 0)), [animate, zoomAt]);
 
+  useImperativeHandle(ref, () => ({ zoomIn: () => step(1), zoomOut: () => step(-1), fit: requestFit }), [step, requestFit]);
+
+  const scaleCb = useRef(onScaleChange);
+  scaleCb.current = onScaleChange;
+  useEffect(() => {
+    scaleCb.current?.(t.z);
+  }, [t.z]);
+
   // ── 滾輪 ─────────────────────────────────────────────────
   // React 的 onWheel 是 passive listener、preventDefault 無效 —— 必須原生 non-passive 掛載。
   const onWheel = (e: WheelEvent) => {
@@ -388,14 +415,16 @@ export function CanvasViewport({
   const chromeOp = thumb ? 0 : hover || active || drag ? 1 : mode === "play" ? 0.32 : 0.5;
   const barH = compact ? 40 : 48;
   const iconSize = compact ? 18 : 20;
-  const canvasBg = dark ? c.stage : c.sunken;
+  const canvasBg = wb ? "var(--wb-gr-canvas)" : dark ? c.stage : c.sunken;
   const tr = (spec: string) => (reduced ? "none" : spec);
 
   // 點陣藍圖：跟著縮放（不跟著會像「圖片變大」而非「鏡頭推近」），並在極端倍率降級
   const dot = (a: number) => `color-mix(in srgb, ${c.muted} ${a}%, transparent)`;
   const fine = { size: 24 * t.z, r: 1.1, a: dark ? 30 : 34 };
   const major = { size: 96 * t.z, r: 1.7, a: dark ? 55 : 60 };
-  const grid = thumb
+  const grid = wb
+    ? [{ size: 22 * t.z, r: 1, a: 100 }] // Graph 檢視的單層 22px 點陣（同 .gr-svg），跟著縮放
+    : thumb
     ? [{ ...major, size: 6 }] // 縮覽圖固定 6px 點距，不乘 z
     : t.z < 0.5
       ? [major] // 太密 → 只畫 96 主點
@@ -425,11 +454,11 @@ export function CanvasViewport({
         height: h,
         flex: "none",
         overflow: "hidden",
-        borderRadius: thumb ? "var(--radius-xs)" : "var(--radius-xl)",
-        border: `1px solid ${c.border}`,
+        borderRadius: wb ? 0 : thumb ? "var(--radius-xs)" : "var(--radius-xl)",
+        border: wb ? "none" : `1px solid ${c.border}`,
         background: canvasBg,
         cursor: !interactive ? "default" : drag ? "grabbing" : "grab",
-        boxShadow: dark ? "inset 0 1px 0 rgba(255,255,255,0.04)" : "inset 0 1px 3px rgba(17,47,93,0.07)",
+        boxShadow: wb ? "none" : dark ? "inset 0 1px 0 rgba(255,255,255,0.04)" : "inset 0 1px 3px rgba(17,47,93,0.07)",
       }}
     >
       {/* z1 — 點陣藍圖 */}
@@ -440,7 +469,11 @@ export function CanvasViewport({
           zIndex: 1,
           pointerEvents: "none",
           backgroundImage: grid
-            .map((g) => `radial-gradient(circle, ${dot(g.a)} ${g.r}px, transparent ${g.r + 0.2}px)`)
+            .map((g) =>
+              wb
+                ? `radial-gradient(var(--wb-gr-grid) ${g.r}px, transparent ${g.r + 0.2}px)`
+                : `radial-gradient(circle, ${dot(g.a)} ${g.r}px, transparent ${g.r + 0.2}px)`,
+            )
             .join(","),
           backgroundSize: grid.map((g) => `${g.size}px ${g.size}px`).join(","),
           backgroundPosition: "center center",
@@ -464,12 +497,12 @@ export function CanvasViewport({
         ) : (
           <div
             style={{
-              background: "var(--neutral-0)",
-              border: `1px solid ${c.borderSoft}`,
-              borderRadius: "var(--radius-lg)",
+              background: wb ? "var(--wb-panel)" : "var(--neutral-0)",
+              border: wb ? "1px solid var(--wb-line)" : `1px solid ${c.borderSoft}`,
+              borderRadius: wb ? 10 : "var(--radius-lg)",
               padding: INSET,
               // 白紙已是畫面最亮的物件，層次靠陰影而非亮色描邊
-              boxShadow: dark ? c.shadowLg : c.shadow,
+              boxShadow: wb ? "var(--wb-gr-shadow-float)" : dark ? c.shadowLg : c.shadow,
               transform: `translate(${t.x}px, ${t.y}px) scale(${t.z})`,
               transformOrigin: "center center",
               transition: anim && !reduced ? `transform ${ZOOM_MS}ms var(--ease-out)` : "none",
@@ -483,7 +516,7 @@ export function CanvasViewport({
       </div>
 
       {/* z3 — 方向性邊緣遮罩（四側獨立判定）*/}
-      {(["t", "b", "l", "r"] as const).map((k) => (
+      {!wb && (["t", "b", "l", "r"] as const).map((k) => (
         <div
           key={k}
           style={{
@@ -499,7 +532,7 @@ export function CanvasViewport({
       ))}
 
       {/* z4 — chrome */}
-      {offset && (
+      {offset && controls === "builtin" && (
         <div
           style={{
             position: "absolute",
@@ -559,10 +592,11 @@ export function CanvasViewport({
             height: 36,
             padding: `0 ${DGAP.sm}px`,
             borderRadius: "var(--radius-pill)",
-            background: c.chrome,
-            border: `1px solid ${c.borderSoft}`,
-            color: c.muted,
-            fontSize: DS.micro,
+            background: wb ? "var(--wb-panel)" : c.chrome,
+            border: wb ? "1px solid var(--wb-line)" : `1px solid ${c.borderSoft}`,
+            boxShadow: wb ? "var(--wb-gr-shadow-float)" : undefined,
+            color: wb ? "var(--wb-ink-3)" : c.muted,
+            fontSize: wb ? 12.5 : DS.micro,
             pointerEvents: "none",
             animation: reduced ? "none" : `ncBadgeIn ${BADGE_MS}ms var(--ease-out)`,
           }}
@@ -575,7 +609,7 @@ export function CanvasViewport({
         </div>
       )}
 
-      {!thumb && (
+      {!thumb && controls === "builtin" && (
         <div
           style={{
             position: "absolute",
@@ -633,7 +667,7 @@ export function CanvasViewport({
       )}
     </div>
   );
-}
+});
 
 // ── 零件 ─────────────────────────────────────────────────────
 
