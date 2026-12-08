@@ -24,8 +24,12 @@ export interface Props {
   options?: Record<string, unknown>;
   /** 附加在「開啟完整檢視頁」連結後的 hash（不含 #）。app 不解讀內容，由 plugin 的 README 說明格式 */
   anchor?: string;
+  /** 預設收合（docs/notecraft-viz-frame.md §9）；讀者的設定頁偏好可以覆寫 */
+  collapsed?: boolean;
+  /** 放大檢視的標題；沒寫時用資料檔的 meta.title */
+  title?: string;
 }
-const { src, caption, options, anchor } = Astro.props;
+const { src, caption, options, anchor, collapsed, title } = Astro.props;
 const hash = anchor?.trim().replace(/^#/, "") || undefined;
 
 const wanted = src.trim().replace(/^\.\//, "").replace(/^\/+/, "");
@@ -58,6 +62,8 @@ const rendererPath = isDev && plugin ? path.join(plugin.dir, "renderer.tsx") : u
 <GeneratedFrame
   id={file.routePath}
   caption={caption}
+  collapsed={collapsed}
+  title={title?.trim() || file.title}
   dataFile={{
     relPath: file.relPath,
     routePath: file.routePath,

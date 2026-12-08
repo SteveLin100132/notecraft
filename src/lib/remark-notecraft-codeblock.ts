@@ -19,6 +19,7 @@
  */
 
 import { parseHighlights, tokenizeLine as tokenizeLineParts } from "./code-tokenize.ts";
+import { VIZ_FOLD_HINT, vizSummary } from "./viz-frame.ts";
 
 // ── hast 最小型別與工具 ──
 interface HastText {
@@ -148,6 +149,17 @@ function parseTitle(meta: string | null | undefined): string {
   const m = /\btitle=(?:"([^"]*)"|'([^']*)'|(\S+))/.exec(meta || "");
   if (!m) return "";
   return (m[1] ?? m[2] ?? m[3] ?? "").trim();
+}
+
+/**
+ * mermaid 圍欄 meta 的預設收合旗標（docs/notecraft-viz-frame.md §9）：```mermaid collapsed title="…"。
+ * 引號裡的字不算；`collapsed=true` 也接受，`collapsed=false` 視同沒寫。
+ */
+export function parseCollapsed(meta: string | null | undefined): boolean {
+  const bare = (meta || "").replace(/"[^"]*"|'[^']*'/g, " ");
+  const m = /(?:^|\s)collapsed(?:=(\S*))?(?=\s|$)/.exec(bare);
+  if (!m) return false;
+  return m[1] === undefined || m[1] === "" || m[1] === "true";
 }
 
 // 圍欄 meta 的整行高亮（`{2}`、`{1,3-5}`）解析在 code-tokenize.ts，與 deck 共用同一套語意。
@@ -289,6 +301,22 @@ const workflowIcon = (): HastElement =>
       h("rect", { width: 8, height: 8, x: 13, y: 13, rx: 2 }),
     ],
   );
+const chevronIcon = (): HastElement =>
+  h(
+    "svg",
+    {
+      width: 12,
+      height: 12,
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": 2.2,
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    [h("path", { d: "m9 6 6 6-6 6" })],
+  );
 const boxIcon = (): HastElement =>
   h(
     "svg",
@@ -329,7 +357,9 @@ function buildMermaid(node: MdNode, ctx: WalkCtx): void {
   const src = String(node.value ?? "");
   const kind = mermaidKind(src);
   const title = parseTitle(node.meta);
+  const collapsed = parseCollapsed(node.meta);
   const n = ctx.n++;
+  const bodyId = `ncv-mmd-${n}`;
 
   // 備援程式碼塊：既有的 .nc-cb（行號＋複製鈕），語法錯誤時才顯示（§7）
   const fallback: MdNode = { type: "code", lang: "mermaid", meta: null, value: src };
@@ -337,12 +367,20 @@ function buildMermaid(node: MdNode, ctx: WalkCtx): void {
   const fbProps = { ...(fallback.data?.hProperties ?? {}), hidden: true };
   const fallbackEl = h("div", fbProps, fallback.data?.hChildren ?? []);
 
+  // 收合鈕（docs/notecraft-viz-frame.md §4.1）：與 GeneratedFrame 同一組 DOM，事件由 lib/viz-fold.ts 委派
   const header = h("div", { className: ["nc-viz__h"] }, [
-    h("span", { className: ["nc-viz__k"] }, [
-      h("span", { className: ["nc-viz__ic"] }, [workflowIcon()]),
-      t(" Mermaid"),
-      ...(kind ? [t(" "), h("span", { className: ["nc-viz__ty"] }, [t(`· ${kind}`)])] : []),
-    ]),
+    h(
+      "button",
+      { type: "button", className: ["nc-viz__fold"], "aria-expanded": collapsed ? "false" : "true", "aria-controls": bodyId, title: "收合／展開" },
+      [
+        h("span", { className: ["nc-viz__cv"], "aria-hidden": "true" }, [chevronIcon()]),
+        h("span", { className: ["nc-viz__k"] }, [
+          h("span", { className: ["nc-viz__ic"] }, [workflowIcon()]),
+          t(" Mermaid"),
+          ...(kind ? [t(" "), h("span", { className: ["nc-viz__ty"] }, [t(`· ${kind}`)])] : []),
+        ]),
+      ],
+    ),
     // 同時帶 nc-cb__copy：沿用筆記頁與官網既有的複製鈕處理（data-code、標籤的 data-copy／data-copied）
     h(
       "button",
@@ -356,13 +394,16 @@ function buildMermaid(node: MdNode, ctx: WalkCtx): void {
     h("span", { className: ["nc-mmd__zoom"], "data-nc-mmd-zoom": "" }),
   ]);
 
-  const body = h("div", { className: ["nc-viz__b"] }, [
-    h("div", { "data-nc-viz-body": "" }, [
-      h("div", { className: ["nc-mmd__stage"], style: `--mmd-h: ${mermaidHeight(src)}px`, "aria-busy": "true" }),
-      h("p", { className: ["nc-mmd__err"], role: "alert", hidden: true }),
-      fallbackEl,
+  const body = h("div", { className: ["nc-viz__b"], id: bodyId, ...(collapsed ? { inert: true } : {}) }, [
+    h("div", { className: ["nc-viz__bi"] }, [
+      h("div", { "data-nc-viz-body": "" }, [
+        h("div", { className: ["nc-mmd__stage"], style: `--mmd-h: ${mermaidHeight(src)}px`, "aria-busy": "true" }),
+        h("p", { className: ["nc-mmd__err"], role: "alert", hidden: true }),
+        fallbackEl,
+      ]),
     ]),
   ]);
+  const summary = h("div", { className: ["nc-viz__sum"] }, [t(vizSummary(title) ?? VIZ_FOLD_HINT)]);
 
   node.type = "ncCodeBlock";
   node.data = node.data || {};
@@ -372,8 +413,9 @@ function buildMermaid(node: MdNode, ctx: WalkCtx): void {
     "data-nc-mermaid": "",
     "data-nc-mmd-n": String(n),
     "data-pagefind-ignore": "",
+    ...(collapsed ? { "data-nc-fold": "" } : {}),
   };
-  node.data.hChildren = [header, body, ...(title ? [h("figcaption", { className: ["nc-viz__c"] }, [t(title)])] : [])];
+  node.data.hChildren = [header, summary, body, ...(title ? [h("figcaption", { className: ["nc-viz__c"] }, [t(title)])] : [])];
 }
 
 const isMermaid = (node: MdNode) => (node.lang || "").trim().toLowerCase() === "mermaid";

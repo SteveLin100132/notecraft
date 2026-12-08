@@ -498,9 +498,43 @@ img { max-width: 100%; display: block; }
 .nc-viz__btn { flex: none; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--wb-line); background: var(--wb-panel); color: var(--wb-ink-3); font-family: var(--font-sans); font-size: 11.5px; font-weight: 700; letter-spacing: 0; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .nc-viz__btn:hover { border-color: var(--wb-blue-l); color: var(--wb-blue-l); }
 .nc-viz__open:focus-visible, .nc-viz__btn:focus-visible { outline: 2px solid var(--wb-blue-l); outline-offset: 1px; }
-.nc-viz__b { padding: 18px 18px 16px; }
 .nc-viz__c { padding: 0 18px 14px; font-size: 12px; line-height: 1.6; color: var(--wb-ink-3); }
 @media (max-width: 560px) { .nc-viz__f { display: none; } }
+
+/* 外框收合（docs/notecraft-viz-frame.md §4）：收合鈕＝chevron＋類型標籤；高度動畫靠 grid-template-rows 1fr ↔ 0fr，不量高度。
+   初始狀態完全由 CSS 決定（不能等 hydrate，捲動還原才不會偏）：手動 .is-fold／.is-open ＞ 讀者偏好 #nc-scroll[data-viz-default] ＞ 作者 data-nc-fold。
+   lib/viz-fold.ts 的 isVizFolded 與這裡同一套規則 */
+.nc-viz__fold { flex: none; display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 28px; margin: 0 0 0 -6px; padding: 0 6px 0 4px; border: none; border-radius: 6px; background: none; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
+.nc-viz__fold:hover { background: var(--wb-bg); }
+.nc-viz__fold:focus-visible { outline: 2px solid var(--wb-blue-l); outline-offset: 1px; }
+.nc-viz__cv { display: inline-flex; color: var(--wb-ink-3); transform: rotate(90deg); transition: transform 200ms var(--wb-np-ease); }
+.nc-viz__sum { display: none; padding: 7px 14px 8px; font-family: var(--font-sans); font-size: .8em; line-height: 1.5; color: var(--wb-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nc-viz__b { display: grid; grid-template-rows: 1fr; padding: 18px 18px 16px; transition: grid-template-rows 240ms var(--wb-np-ease), padding 240ms var(--wb-np-ease); }
+.nc-viz__bi { min-width: 0; min-height: 0; overflow: hidden; }
+/* 收合 */
+:is(.nc-viz.is-fold, .nc-viz[data-nc-fold]:not(.is-open), [data-viz-default="collapsed"] .nc-viz:not(.is-open)) > .nc-viz__b { grid-template-rows: 0fr; padding-top: 0; padding-bottom: 0; }
+:is(.nc-viz.is-fold, .nc-viz[data-nc-fold]:not(.is-open), [data-viz-default="collapsed"] .nc-viz:not(.is-open)) > .nc-viz__sum { display: block; }
+:is(.nc-viz.is-fold, .nc-viz[data-nc-fold]:not(.is-open), [data-viz-default="collapsed"] .nc-viz:not(.is-open)) > .nc-viz__c { display: none; }
+:is(.nc-viz.is-fold, .nc-viz[data-nc-fold]:not(.is-open), [data-viz-default="collapsed"] .nc-viz:not(.is-open)) > .nc-viz__h { border-bottom-color: transparent; }
+:is(.nc-viz.is-fold, .nc-viz[data-nc-fold]:not(.is-open), [data-viz-default="collapsed"] .nc-viz:not(.is-open)) > .nc-viz__h .nc-viz__cv { transform: none; }
+/* 讀者選「全部展開」：作者設的收合不算（手動收合除外） */
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__b { grid-template-rows: 1fr; padding-top: 18px; padding-bottom: 16px; }
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__sum { display: none; }
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__c { display: block; }
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__h { border-bottom-color: var(--wb-line-2); }
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__h .nc-viz__cv { transform: rotate(90deg); }
+/* 一開始就收合（還沒手動切換過）的外框：內容 display:none，client:visible 的元件與 mermaid 圖在展開前不會被 IntersectionObserver 觸發（§4.5）。
+   手動切換後一律有 is-fold／is-open，改走上面的高度動畫 */
+:is(.nc-viz[data-nc-fold]:not(.is-open):not(.is-fold), [data-viz-default="collapsed"] .nc-viz:not(.is-open):not(.is-fold)) > .nc-viz__b > .nc-viz__bi > [data-nc-viz-body] { display: none; }
+[data-viz-default="expanded"] .nc-viz[data-nc-fold]:not(.is-fold) > .nc-viz__b > .nc-viz__bi > [data-nc-viz-body] { display: block; }
+@media (max-width: 560px) { .nc-viz__fold { height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .nc-viz__b, .nc-viz__cv { transition: none; } }
+@media print {
+  .nc-viz > .nc-viz__b, [data-viz-default] .nc-viz > .nc-viz__b { grid-template-rows: 1fr !important; padding: 18px 18px 16px !important; }
+  .nc-viz > .nc-viz__sum { display: none !important; }
+  .nc-viz > .nc-viz__c { display: block !important; }
+  .nc-viz__cv { display: none !important; }
+}
 
 /* Mermaid 圖（docs/notecraft-mermaid.md §4、§5、§7）：外框沿用 .nc-viz；build 期只有骨架，圖由 src/lib/mermaid-render.ts 畫。
    data-state：無（SSR）→ loading → ok／error。骨架高度 --mmd-h 由 codeblock 依原始碼行數估算 */

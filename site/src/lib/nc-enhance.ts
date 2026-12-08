@@ -4,6 +4,7 @@
 // - 定位用的捲動容器：app 是 #nc-scroll，文件頁沒有，退回視窗（與 app 找不到 #nc-scroll 時相同）
 
 import { enhanceMermaid } from "../../../src/lib/mermaid-render.ts";
+import { enhanceVizFold } from "../../../src/lib/viz-fold.ts";
 
 type Off = () => void;
 
@@ -212,6 +213,8 @@ export function enhanceNote(scope: HTMLElement): Off {
   scope.querySelectorAll<HTMLElement>("[data-nc-annotate]").forEach((el) => initAnnotate(el, offs));
   scope.querySelectorAll<HTMLButtonElement>(".nc-cb__copy").forEach((b) => initCopy(b, offs));
   // mermaid 圍欄：捲到附近才載入 mermaid 畫圖；官網不掛放大檢視（docs/notecraft-mermaid.md Q8），捲動容器是視窗
+  // 視覺化外框的收合（docs/notecraft-viz-frame.md Q9）：官網沒有設定頁偏好，一律依作者設定；要在 mermaid 之前
+  offs.push(enhanceVizFold(scope));
   offs.push(enhanceMermaid(scope));
   return () => offs.forEach((f) => f());
 }

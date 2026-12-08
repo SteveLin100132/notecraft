@@ -66,6 +66,8 @@ export interface VizZoomProps {
   /** @ai-visualize 的 type 欄位 */
   type?: string;
   caption?: string;
+  /** 放大檢視的標題（GeneratedFrame／PluginView 的 title）；沒有就退回 caption 第一句（viz-frame.ts 的 zoomTitle） */
+  title?: string;
   /**
    * 紙張內容寬度。指定時原樣採用（某張圖自己知道它需要多寬）；
    * 未指定時依畫布可用寬度動態計算，見 `paperW`。

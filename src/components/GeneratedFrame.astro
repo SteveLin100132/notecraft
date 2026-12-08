@@ -3,6 +3,8 @@ import { withBase } from "@/lib/base";
 import Icon from "./Icon.astro";
 import VizZoom from "@/components/islands/VizZoom.tsx";
 import { toVscodeHref } from "@/lib/vscode-href.mjs";
+import { VIZ_FOLD_HINT, vizSummary } from "@/lib/viz-frame";
+import { vizBodyId } from "@/lib/viz-frame-ids";
 
 export interface Props {
   id: string;
@@ -16,8 +18,15 @@ export interface Props {
    * `anchor`：附加在「開啟完整檢視頁」後的 hash（不含 #），由 <PluginView anchor> 傳入，app 不解讀。
    */
   dataFile?: { relPath: string; routePath: string; pluginTitle: string; absPath: string; anchor?: string };
+  /** 作者設成預設收合（docs/notecraft-viz-frame.md §4.2）；讀者的設定頁偏好可以覆寫 */
+  collapsed?: boolean;
+  /** 放大檢視的標題（§6.2）；沒有就退回 caption 第一句 */
+  title?: string;
 }
-const { id, type = "free", caption, prompt, dataFile } = Astro.props;
+const { id, type = "free", caption, prompt, dataFile, collapsed = false, title } = Astro.props;
+// 同頁重複 id 時加流水號（aria-controls 要唯一）
+const bodyId = vizBodyId(Astro.request, id);
+const summary = vizSummary(caption) ?? VIZ_FOLD_HINT;
 const isDev = import.meta.env.DEV;
 
 const TYPE_LABELS: Record<string, string> = {
@@ -31,18 +40,29 @@ const TYPE_LABELS: Record<string, string> = {
 const label = TYPE_LABELS[type] ?? "視覺化";
 ---
 {/* 外框（note-page §7）：.nc-viz 樣式在 global.css 的 prose 區段。放大鈕（VizZoom）與「複製提示詞」維持現況（Q9） */}
-<figure class:list={["nc-viz", { "nc-viz--data": !!dataFile }]}>
+{/* 收合（docs/notecraft-viz-frame.md §4）：初始狀態完全由 CSS 決定（data-nc-fold、#nc-scroll[data-viz-default]），
+    lib/viz-fold.ts 只同步 aria-expanded 與 inert；連結與其他按鈕不可包進收合鈕 */}
+<figure class:list={["nc-viz", { "nc-viz--data": !!dataFile }]} data-nc-fold={collapsed ? "" : undefined}>
   <div class="nc-viz__h">
-    {dataFile ? (
-      <span class="nc-viz__k">
-        <Icon name="layers" size={13} stroke={2} /> 資料檔 · {dataFile.pluginTitle}
-      </span>
-    ) : (
-      <span class="nc-viz__k">
-        <span class="nc-viz__ic"><Icon name="sparkle" size={13} stroke={2} /></span> {label}
-        <span class="nc-viz__ty">· {type}</span>
-      </span>
-    )}
+    <button
+      type="button"
+      class="nc-viz__fold"
+      aria-expanded={collapsed ? "false" : "true"}
+      aria-controls={bodyId}
+      title="收合／展開"
+    >
+      <span class="nc-viz__cv" aria-hidden="true"><Icon name="chevronRight" size={12} stroke={2.2} /></span>
+      {dataFile ? (
+        <span class="nc-viz__k">
+          <Icon name="layers" size={13} stroke={2} /> 資料檔 · {dataFile.pluginTitle}
+        </span>
+      ) : (
+        <span class="nc-viz__k">
+          <span class="nc-viz__ic"><Icon name="sparkle" size={13} stroke={2} /></span> {label}
+          <span class="nc-viz__ty">· {type}</span>
+        </span>
+      )}
+    </button>
     <code class="nc-viz__f">{dataFile ? dataFile.relPath : `generated/${id}.tsx`}</code>
     {dataFile && (
       <a
@@ -74,13 +94,17 @@ const label = TYPE_LABELS[type] ?? "視覺化";
       kind={dataFile ? "資料檔" : label}
       type={dataFile ? undefined : type}
       caption={caption}
+      title={title}
       codeLabel={dataFile?.relPath}
       icon={dataFile ? "database" : "sparkle"}
     />
   </div>
-  <div class="nc-viz__b">
-    <div data-nc-viz-body>
-      <slot />
+  <div class="nc-viz__sum">{summary}</div>
+  <div class="nc-viz__b" id={bodyId} inert={collapsed ? true : undefined}>
+    <div class="nc-viz__bi">
+      <div data-nc-viz-body>
+        <slot />
+      </div>
     </div>
   </div>
   {caption && <figcaption class="nc-viz__c">{caption}</figcaption>}

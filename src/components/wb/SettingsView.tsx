@@ -9,9 +9,11 @@ import {
   NOTE_THEMES,
   readPrefs,
   TOC_DEFAULT_LABEL,
+  VIZ_DEFAULT_LABEL,
   VIEW_LABEL,
   WB_GROUPS,
   WB_TOC_DEFAULTS,
+  WB_VIZ_DEFAULTS,
   WB_VIEWS,
   writePrefs,
   type WbPrefs,
@@ -129,6 +131,9 @@ export default function SettingsView({
           <GroupHeader name="筆記" icon={BookOpen} gc="wb-gc-blue-l" />
           <SetRow k="目錄預設狀態" d="開啟筆記時，右側目錄的子項目要全部展開或全部收合；目錄標頭的按鈕仍可隨時切換">
             <Seg boxed label="目錄預設狀態" value={prefs.tocDefault} options={WB_TOC_DEFAULTS.map((t) => ({ value: t, label: TOC_DEFAULT_LABEL[t] }))} onChange={(t) => save({ tocDefault: t })} />
+          </SetRow>
+          <SetRow k="視覺化預設狀態" d="開啟筆記時，視覺化外框要依作者設定、全部展開或全部收合；外框標題左側的按鈕仍可隨時切換">
+            <Seg boxed label="視覺化預設狀態" value={prefs.vizDefault} options={WB_VIZ_DEFAULTS.map((v) => ({ value: v, label: VIZ_DEFAULT_LABEL[v] }))} onChange={(v) => save({ vizDefault: v })} />
           </SetRow>
           <SetRow k="頁面主題" d="筆記閱讀頁的樣式：品牌是新版，經典保留改版前的樣子">
             <Seg boxed label="頁面主題" value={prefs.noteTheme} options={NOTE_THEMES.map((t) => ({ value: t, label: NOTE_THEME_LABEL[t] }))} onChange={(t) => save({ noteTheme: t })} />

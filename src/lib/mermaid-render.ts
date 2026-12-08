@@ -220,8 +220,20 @@ export function enhanceMermaid(scope: ParentNode, opts: EnhanceMermaidOptions = 
   const alive = () => live;
   const unmounts: (() => void)[] = [];
 
+  const offs: (() => void)[] = [];
   const start = (fig: HTMLElement) => {
     if (fig.hasAttribute("data-state")) return;
+    // 收合中的外框（docs/notecraft-viz-frame.md §4.5）不畫，等 viz-fold.ts 展開時派發 nc-viz-toggle 再畫
+    if (fig.querySelector(":scope > .nc-viz__h .nc-viz__fold")?.getAttribute("aria-expanded") === "false") {
+      const onToggle = (e: Event) => {
+        if (e.target !== fig || !(e as CustomEvent<{ open: boolean }>).detail?.open) return;
+        fig.removeEventListener("nc-viz-toggle", onToggle);
+        if (live) start(fig);
+      };
+      fig.addEventListener("nc-viz-toggle", onToggle);
+      offs.push(() => fig.removeEventListener("nc-viz-toggle", onToggle));
+      return;
+    }
     fig.setAttribute("data-state", "loading");
     void enqueue(() => renderOne(fig, opts, unmounts, alive));
   };
@@ -230,6 +242,7 @@ export function enhanceMermaid(scope: ParentNode, opts: EnhanceMermaidOptions = 
     figs.forEach(start);
     return () => {
       live = false;
+      offs.splice(0).forEach((f) => f());
       unmounts.splice(0).forEach((f) => f());
     };
   }
@@ -247,6 +260,7 @@ export function enhanceMermaid(scope: ParentNode, opts: EnhanceMermaidOptions = 
   return () => {
     live = false;
     io.disconnect();
+    offs.splice(0).forEach((f) => f());
     unmounts.splice(0).forEach((f) => f());
   };
 }
