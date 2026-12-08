@@ -32,13 +32,17 @@ type: diagram | chart | timeline | table | motion | free
 prompt: |
   <自然語言描述>
 caption: <選用，一行說明，顯示於外框卡片底部>
+title: <選用，放大檢視的標題>
+collapsed: <選用，true 時外框預設收合>
 status: pending | generated | locked | failed
 */}
 ```
 
-`caption` 為選用欄位：若填寫，寫回時會帶入外框卡片（`GeneratedFrame`）底部作為說明文字；省略則外框不顯示底部說明。
+`caption` 為選用欄位：若填寫，寫回時會帶入外框卡片（`GeneratedFrame`）底部作為說明文字；省略則外框不顯示底部說明。外框收合時，摘要列顯示 caption 的第一句（到第一個「。」為止）。
 
-`status: locked` 的區塊一律跳過；`status: generated` 的區塊僅在作者明確要求時才重新生成；`status: failed` 的區塊預設不重跑，除非作者調整 prompt 後明確要求重試。
+`title`、`collapsed` 也是選用欄位（docs/notecraft-viz-frame.md §9）：`title` 是放大檢視頁首的標題，省略時退回 caption 第一句；`collapsed: true` 讓外框一開始是收合的（讀者在設定頁可改成全部展開或全部收合），只接受 `true`／`false`。兩者寫回成 `GeneratedFrame` 的 `title="…"`、`collapsed` 屬性，沒寫就省略整個屬性。
+
+`status: locked` 的區塊一律不重新生成；唯一的例外是外框屬性：作者改了 locked 標記的 `title`／`collapsed` 時，只請 mdx-writer 同步 `GeneratedFrame` 的這兩個屬性，不動元件、不改 `status`。`status: generated` 的區塊僅在作者明確要求時才重新生成；`status: failed` 的區塊預設不重跑，除非作者調整 prompt 後明確要求重試。
 
 ### 2. 決定視覺化方式
 
@@ -88,6 +92,7 @@ status: pending | generated | locked | failed
   - 樣式使用 Tailwind utility classes；除非動畫需要，否則不要寫原生 CSS
   - 純 SVG 元件請設定 `viewBox` 並用 `width="100%"` 讓它可縮放；挑一個合理的長寬比
   - motion 元件預設動畫保持節制（200–400ms、ease-out）；並透過 `motion/react` 的 `useReducedMotion()` 尊重 `prefers-reduced-motion`
+  - **量容器尺寸一律用 `ResizeObserver`**，不可只在掛載時量一次：外框收合再展開、放大檢視的「適合寬度」都會改變容器寬度（後者會把元件攤到 1000px 以上），只量一次的元件版面會停在舊的寬度。recharts 的 `ResponsiveContainer` 已經會跟著變
   - **SSR 就要輸出最終的版面高度**：`client:visible` 的元件在伺服器端先渲染一次，hydrate 時若高度改變，會把下方內文往下推。**不要**用 `inView && <X />`、`mounted && <X />` 這類條件讓內容「進入視窗或掛載後才出現」；內容一律 render，只把進場動畫的 `animate` 狀態綁在 `useInView` 上（例：`animate={inView ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}`）。需要量測容器寬度才能畫的部分（`ResizeObserver`），容器本身先以固定比例或 `min-height` 佔好位置。`useReducedMotion()` 在伺服器端恆為 `false`，不要用它切換「顯示哪些內容」，只用它切換動畫參數
 - 目標是讓元件看起來像「一位用心的設計師寫出來的」，而不是「程式生成的產物」。具體的顏色與間距，永遠勝過通用的灰色方塊。
 
@@ -116,12 +121,14 @@ npx astro build
 import GeneratedFrame from '@/components/GeneratedFrame.astro'
 import <PascalCaseId> from '@/components/generated/<id>'
 
-<GeneratedFrame id="<id>" type="<type>" prompt={<JSON 字串化的 prompt>} caption="<選用說明，可省略整個屬性>">
+<GeneratedFrame id="<id>" type="<type>" prompt={<JSON 字串化的 prompt>} caption="<選用說明，可省略整個屬性>" title="<選用，可省略>" collapsed>
   <<PascalCaseId> client:visible />
 </GeneratedFrame>
 ```
 
-**統一外框（GeneratedFrame）**：每個 generated 元件一律以系統共用元件 `GeneratedFrame` 包住，它提供一致的外框卡片（左上角顯示視覺化類型、右上角顯示 `generated/<id>.tsx` 來源、一個「複製提示詞」按鈕、底部選用 caption 說明）。`GeneratedFrame` 是純展示容器，`client:*` directive 仍掛在被包住的生成元件上、不掛在外框上，因此互動 / 動畫不受影響。
+（`collapsed` 只在標記寫了 `collapsed: true` 時才加；`title` 沒寫就省略整個屬性。）
+
+**統一外框（GeneratedFrame）**：每個 generated 元件一律以系統共用元件 `GeneratedFrame` 包住，它提供一致的外框卡片（左上角是收合鈕與視覺化類型、右上角顯示 `generated/<id>.tsx` 來源、一個「複製提示詞」按鈕、底部選用 caption 說明）。`GeneratedFrame` 是純展示容器，`client:*` directive 仍掛在被包住的生成元件上、不掛在外框上，因此互動 / 動畫不受影響。
 
 - 只有當元件含有 motion 或互動狀態時才在「被包住的元件」上加 `client:visible`；純靜態 SVG 請省略此 directive（但外框照常包）。
 - `GeneratedFrame` 的 import 每個檔案只需一次；若已存在不要重複。`type` 帶入標記的 `type` 值；`caption` 為選用，無說明時整個屬性省略。

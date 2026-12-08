@@ -122,7 +122,9 @@ const AGENT_NAMES = [
 
 // 2.1.0：白名單加 three、SKILL.md 新增「3D 元件（three）」規範與骨架
 // 2.1.1：產出檔的 frontmatter 回到第一行，「generated」註解移到結尾 `---` 之後
-const VERSION = '2.1.1-alpha.1'
+// 2.2.0：標記多 title／collapsed（外框收合與放大檢視，docs/notecraft-viz-frame.md §9）；mdx-writer 的 locked 例外；
+//        note-scanner 認得選填欄位、回報加 frame 欄；元件量尺寸一律用 ResizeObserver
+const VERSION = '2.2.0-alpha.1'
 // 1.1.0：原子層從 14 → 29（新增 15 個整頁級），內容頁改為「選頁填字」
 // 1.1.1：custom 頁不寫 3D、既有 3D 元件只走 full-visual
 // 1.1.2：同 content-visualize 2.1.1（frontmatter 回到第一行）

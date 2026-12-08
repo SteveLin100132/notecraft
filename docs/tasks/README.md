@@ -951,3 +951,39 @@ AI 生成（`@ai-visualize`）仍不用 mermaid。
 > - VizZoom 只加 `icon: "diagram"`，其他行為不改；`data-nc-viz-body` 不可拿掉
 > - 驗畫面前確認 Browser pane **可見**，否則 IntersectionObserver 不會觸發
 > - **每次 commit 只 add 本 Task 的檔案**
+
+## 視覺化外框：收合與放大檢視改版（notecraftapp v1.18.0）✅ 已完成（2026-12-08）
+
+> **已完成（2026-12-08）**：Task 165–168 全部實作並逐 Task commit 於 `docs/viz-frame-fold-zoom`。與規格不同之處與驗證結果回填於規格 §16「實作記錄」。
+
+規格 [notecraft-viz-frame.md](../notecraft-viz-frame.md)（方向、外觀與 §12 的 11 題已於 2026-12-08 定案，紀錄見該文件 §15）。
+設計稿：Claude Design 畫布 notecraft 的「NoteCraft 視覺化外框 收合與放大 提案」「NoteCraft 視覺化外框 Demo」「NoteCraft 放大檢視 視覺方案」（方案 1）。
+
+視覺化外框（`GeneratedFrame`、Mermaid、plugin 內嵌）標題列最左可以收合，作者可設預設收合，設定頁新增「視覺化預設狀態」；
+放大檢視改成只蓋主區（頁籤列以下）、預設「適合寬度」以真實寬度重排且不搬 DOM，可切「自由縮放」（`CanvasViewport` 換成工作台外觀），
+外觀改成工作台的 Header＋Toolbar（頁面化）。
+
+> **11 題已全數確認（規格 §15.2）**：手動收合不記（Q1）、摘要取 caption 第一句（Q2）、設定頁「視覺化預設狀態」三選一（Q3）、
+> 新增選填 `title`（Q4）、不顯示元件寬度（Q5）、放大層非模態（Q6）、不寫歷史（Q7）、ER 的展開全寬保留（Q8）、
+> 官網只有收合（Q9）、locked 可改外框屬性（Q10）、平板先進適合寬度（Q11）。
+
+| Task | 功能 | 規格 | 主要改動 |
+| --- | --- | --- | --- |
+| [Task 165](task-165-viz-frame-pure-canvas.md) | 純函式（摘要、標題、初始狀態、放大層矩形）、`CanvasViewport` 的 `skin`／`controls` | §4.2、§4.3、§5.2、§7、§11.1 | 新增 `viz-frame.ts`、`scripts/checks/viz-frame.mjs`；`CanvasViewport.tsx` |
+| [Task 166](task-166-viz-frame-fold.md) | 收合：外框 DOM、PluginView、Mermaid、偏好與預繪、官網 | §4、§8 | `GeneratedFrame.astro`、`PluginView.astro`、`remark-notecraft-codeblock.ts`、`wb-prefs.ts`、`SettingsView.tsx`、`note-theme-prepaint.ts`、新增 `viz-fold.ts`、`global.css` |
+| [Task 167](task-167-viz-frame-zoom.md) | 放大檢視改版：只蓋主區、兩種模式、頁面化、Esc、捲動鎖定、動畫 | §5、§6、§7 | `VizZoom.tsx`、`mermaid-zoom.ts`、`workbench.css`、`Toc.tsx`、CSS 斷言 |
+| [Task 168](task-168-viz-frame-authoring-release.md) | Skill／Agent、fixture、viewer 驗證、文件、CHANGELOG、1.18.0 | §9、§11.3、§13 | `.claude/`、`skill-template/`、`scripts/fixtures/viz-frame-sample.mjs`、CLAUDE.md、CHANGELOG |
+
+**順序**：165 → 166 → 167 → 168（167 需要 166 的 `.nc-viz__bi` 包層與 `title` prop）。
+
+> **交付節奏**：全程在單一分支上（實作時沿用 `docs/viz-frame-fold-zoom`，原訂 `feat/viz-frame`），依 Task 逐步 commit，**Task 168 完成後開 PR 併回 main**。
+> 每個 commit 都要能通過 `npx tsc --noEmit && npx astro build`（tsc 看有沒有新增錯誤）與 `npm run check:wb`（Node 22.12+；本機 shell 預設 Node 16，先 `nvm use`）。
+>
+> **幾條貫穿整批的規則**：
+> - `data-nc-viz-body` 不可拿掉；適合寬度**不搬 DOM**，只有自由縮放才搬
+> - 外框初始狀態完全由 CSS 決定（`data-nc-fold`、`data-viz-default`），JS 只同步 aria／inert，不改版面
+> - `viz-frame.ts` 只能 `import type`；`viz-fold.ts` 頂層不碰 `window`／`document`、不 import `@/…`
+> - `CanvasViewport` 的預設值等於現況，簡報端外觀不變
+> - 只引用既有 `--wb-*`／`--wb-gr-*` token；z-index 沿用 900
+> - 驗畫面前確認 Browser pane **可見**，否則 `client:visible` 不會 hydrate
+> - **每次 commit 只 add 本 Task 的檔案**

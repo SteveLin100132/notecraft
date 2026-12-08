@@ -98,7 +98,7 @@
   --wb-a-scrim-40: rgba(18,24,34,.4);    --wb-a-scrim-44: rgba(18,24,34,.44);
   --wb-a-tip-18: rgba(19,32,51,.18);     /* 標籤 tooltip 陰影（Dashboard 總覽） */
 
-  /* ── z-index 階梯（規格 §4.5）；900 = VizZoom、1000 = Modal／Toast／Palette 沿用既有值 ── */
+  /* ── z-index 階梯（規格 §4.5）；900 = 視覺化放大層（.nc-vz，docs/notecraft-viz-frame.md §5.2）、1000 = Modal／Toast／Palette 沿用既有值 ── */
   --wb-z-sidebar-scrim: 490; --wb-z-sidebar: 500;
   --wb-z-drawer-scrim: 590;  --wb-z-drawer: 600;
   --wb-z-tabbar: 650;        --wb-z-overlay: 1000;
@@ -749,6 +749,54 @@ table.wb-table{width:100%;border-collapse:collapse;font-size:12.5px}
 .rf-dw-src{max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wb-pal-defid{font-family:var(--font-mono);font-size:12.5px}
 .wb-pal-hint{padding:10px 16px 12px;border-top:1px solid var(--wb-line-2);font-size:11.5px;color:var(--wb-ink-3)}
+/* ── 視覺化放大檢視（docs/notecraft-viz-frame.md §5、§6；VizZoom.tsx）──
+   外框 figure 本身加 .nc-vz、改成 position: fixed 蓋住主區（頁籤列以下），top／left／width／height 由 VizZoom 以 zoomRect 寫入。
+   祖先（.nc-main-pane、#nc-scroll、.np-host、.np-page、.md-art）不可建立 fixed 的 containing block，check:wb 斷言。
+   .nc-main-pane 因 view-transition-name 是 stacking context：放大層開著時比照 Drawer 抬到頁籤列與漢堡鈕之上。
+   本區塊必須在 860px 媒體規則之前。 */
+.nc-main-pane:has(.nc-vz){z-index:7}
+.nc-viz.nc-vz{position:fixed;z-index:900;margin:0;border:none;border-radius:0;background:var(--wb-bg);overflow:auto;overscroll-behavior:contain;font-size:13px;line-height:1.5}
+.nc-viz.nc-vz>.nc-viz__h,.nc-viz.nc-vz>.nc-viz__sum{display:none!important}
+.nc-viz.nc-vz>.nc-viz__b{display:grid;grid-template-rows:1fr!important;padding:24px 24px 8px!important;transition:none}
+.nc-viz.nc-vz [data-nc-viz-body]{display:block!important}
+.nc-vz-chrome{position:sticky;top:0;z-index:2;font-family:var(--font-sans);font-size:13px;letter-spacing:0;color:var(--wb-ink)}
+.nc-vz-hd .wb-hd-top{min-height:68px;box-sizing:border-box;align-items:center}
+.nc-vz-hd-l{min-width:0;flex:1}
+.nc-vz-hd .wb-hd-title:focus{outline:none}
+.nc-vz-hd .wb-hd-title:focus-visible{outline:2px solid var(--wb-blue-l);outline-offset:2px;border-radius:4px}
+.nc-vz-file{font-family:var(--font-mono);max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.nc-vz-hd .wb-btn-ghost,.nc-vz-hd .wb-btn-solid{text-decoration:none;color:var(--wb-ink-2)}
+.nc-vz-hd .wb-btn-solid{color:var(--wb-on)}
+.nc-vz-hd .wb-btn-ghost[disabled]{opacity:.6;cursor:default}
+.nc-vz-hd .nc-vz-kbd{margin-left:4px;padding:0 5px;border-radius:4px;background:var(--wb-a-blue-10);font-family:var(--font-mono);font-size:10.5px;font-weight:500;line-height:16px;color:inherit;border:none;box-shadow:none}
+.nc-vz-more{position:relative;display:none}
+.nc-vz-more .wb-btn-ghost{padding:0 8px}
+.nc-vz-more .wb-menu-item[disabled]{opacity:.6}
+.nc-vz-tb .wb-seg{gap:4px}
+.nc-vz-pct{min-width:44px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--wb-ink-2)}
+.nc-vz-spin{animation:ncSpin 900ms linear infinite}
+.nc-vz-shot{position:fixed;left:-99999px;top:0;opacity:0;pointer-events:none}
+/* 適合寬度：元件放在白卡裡、以真實寬度排版；caption 在卡片下方 */
+.nc-viz.nc-vz.is-fit>.nc-viz__b>.nc-viz__bi{box-sizing:border-box;width:100%;max-width:1600px;margin:0 auto;padding:20px;border:1px solid var(--wb-line);border-radius:10px;background:var(--wb-panel);overflow:auto}
+.nc-viz.nc-vz.is-fit>.nc-viz__c{display:block!important;box-sizing:border-box;width:100%;max-width:1648px;margin:0 auto;padding:4px max(24px,calc(100% - 804px)) 24px 24px;font-size:12.5px;line-height:1.6;color:var(--wb-ink-3)}
+.nc-viz.nc-vz.is-fit .nc-mmd__stage svg{width:100%;max-width:100%!important;max-height:calc(var(--nc-vz-h,800px) - 220px)}
+/* 自由縮放：Header／Toolbar 之下整塊是 Graph 檢視的點陣畫布（CanvasViewport skin="workbench"），外框不捲動、caption 不顯示（Q5） */
+.nc-viz.nc-vz.is-free{display:flex;flex-direction:column;overflow:hidden}
+.nc-viz.nc-vz.is-free>.nc-vz-chrome{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.nc-viz.nc-vz.is-free>.nc-viz__b,.nc-viz.nc-vz.is-free>.nc-viz__c{display:none!important}
+.nc-vz-canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--wb-gr-canvas)}
+/* 原位佔位（§5.3）：與外框等高，文件高度不變 */
+.nc-viz-parked{display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;margin:1.8em 0;border:1px dashed var(--wb-line);border-radius:10px;background:var(--wb-bg);font-family:var(--font-sans);font-size:12.5px;color:var(--wb-ink-3);overflow:hidden}
+.nc-viz-parked .wb-btn-ghost{text-decoration:none}
+@media (max-width:860px){
+  .nc-vz-sec{display:none!important}
+  .nc-vz-more{display:inline-flex}
+  .nc-vz-hd .nc-vz-kbd{display:none}
+  .nc-vz-hd .wb-hd-top{padding:8px 12px}
+  .nc-viz.nc-vz.is-fit>.nc-viz__b{padding:12px 12px 4px!important}
+  .nc-viz.nc-vz.is-fit>.nc-viz__b>.nc-viz__bi{padding:12px}
+}
+@media(prefers-reduced-motion:reduce){.nc-vz-spin{animation:none}}
 @media(max-width:860px){
   .pl-es{padding:36px 14px 48px}
   .pl-hint{padding:12px 14px}

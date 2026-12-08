@@ -233,6 +233,7 @@ const toc = headings
   import { initTips } from "@/lib/nc-tip";
   import { enhanceMermaid } from "@/lib/mermaid-render";
   import { mountMermaidZoom } from "@/lib/mermaid-zoom";
+  import { enhanceVizFold } from "@/lib/viz-fold";
 
   import { applyNotePaint, notePaint } from "@/lib/note-theme-prepaint";
   import { PREFS_EVENT, PREFS_KEY } from "@/lib/wb-prefs";
@@ -240,6 +241,8 @@ const toc = headings
   // Content tabs 與 Tooltips 的初始化在 lib/nc-tabs.ts、lib/nc-tip.ts（預覽卡 RefLayer 也要用）
   initAllTabs(document);
   initTips(document);
+  // 視覺化外框的收合（docs/notecraft-viz-frame.md §4）：要在 enhanceMermaid 之前，收合中的 mermaid 圖才不會先畫
+  enhanceVizFold(document);
 
   // 標題錨點（note-page §5.1）：hover 時左側出現 #。在瀏覽器插入：不進 pagefind 索引、也不影響 build 期的目錄文字
   document.querySelectorAll<HTMLElement>(".md-flow :is(h1, h2, h3, h4, h5, h6)[id]").forEach((h) => {
@@ -266,7 +269,10 @@ const toc = headings
     const sc = document.getElementById("nc-scroll");
     const repaint = () => {
       try {
-        if (sc) applyNotePaint(sc, notePaint(localStorage.getItem(PREFS_KEY)));
+        if (!sc) return;
+        // 視覺化預設狀態只在開啟筆記時決定（viz-frame §4.2）：已開著的筆記沿用目前的值，外框不跟著跳
+        const v = sc.getAttribute("data-viz-default");
+        applyNotePaint(sc, { ...notePaint(localStorage.getItem(PREFS_KEY)), vizDefault: v === "expanded" || v === "collapsed" ? v : "author" });
       } catch {
         /* localStorage 不可用：維持 SSR 的品牌主題 */
       }

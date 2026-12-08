@@ -43,6 +43,8 @@ src/
 ├── lib/wb-graph-worker.ts       佈局的 Web Worker（節點超過 150 時用；只能由 new Worker(new URL(…)) 載入）；lib/wb-graph-prefs.ts 是 Graph 偏好的 localStorage 讀寫
 ├── lib/note-theme-prepaint.ts     筆記頁主題（np-d／np-o）與字級（--md-fs）的預繪；toString() 內嵌進 #nc-scroll 開頭的 inline script，必須自足，scripts/checks/note-theme-prepaint.mjs 斷言（併入 check:wb）
 ├── lib/remark-notecraft-mark.ts   `==螢光==` → <mark>；lib/remark-notecraft-ai-markers.ts 把待生成／失敗的 @ai-visualize 標記在原位畫成提示卡。兩者由 scripts/checks/note-page-remark.mjs 斷言
+├── lib/viz-frame.ts               視覺化外框的純函式（收合摘要、放大層標題、初始狀態、放大層矩形）；只能 import type，scripts/checks/viz-frame.mjs 斷言
+├── lib/viz-fold.ts                外框收合的事件委派、aria／inert 同步、hash 自動展開；頂層不碰 window／document、不 import `@/…`（官網 nc-enhance.ts 也用）
 ├── lib/links-scan.mjs            站內連結的掃描器（原始碼 → 連結的原始 URL 與行號）；只 import defs-scan.mjs、**不可碰 Node API**，由 defs-index.mjs 在同一次讀檔裡呼叫（結果在 DefNote.links），scripts/checks/defs.mjs 斷言
 ├── lib/defs-scan.mjs             定義與引用的掃描器（原始碼 → define／include／ref 的 id 與位置）；零 import 的 .mjs，Astro、dev-api、CLI 共用，scripts/checks/defs.mjs 斷言（npm run check:defs）
 ├── lib/defs-index.mjs            定義索引的純計算（buildDefIndex、slug、相對路徑改寫）；只 import github-slugger 與 defs-scan.mjs，**不可碰 Node API**：官網的「筆記頁」示範在瀏覽器裡也用它
@@ -79,6 +81,8 @@ id: oauth-flow
 type: diagram | chart | timeline | table | motion | free
 prompt: |
   自然語言描述
+title: 選用，放大檢視的標題
+collapsed: 選用，true 時外框預設收合
 status: pending | generated | locked | failed
 */}
 ```
@@ -92,12 +96,12 @@ status: pending | generated | locked | failed
 
 ### 處理規則
 
-- `status: locked` 永不覆寫；`status: failed` 預設不重跑，除非作者調 prompt 後明確要求
+- `status: locked` 永不覆寫元件；唯一例外是外框屬性 `title`／`collapsed`，mdx-writer 可以只同步 `GeneratedFrame` 的這兩個屬性（不改 `status`，v1.18.0）；`status: failed` 預設不重跑，除非作者調 prompt 後明確要求
 - 同檔內 `id` 重複 → 標註錯誤、跳過該重複 id，**不中止其他標記**
 - **孤兒元件**（標記已刪、元件還在）由 note-scanner 回報，**必須作者明確同意才可刪除**
 - 驗證未通過前**不寫回 MDX**，避免引用到壞元件
 - 只有含互動 / 動畫時加 `client:visible`；純靜態 SVG 不加
-- `GeneratedFrame` 的元件本體外面那層 `data-nc-viz-body` 是「放大檢視」的搬移目標，**不可拿掉**（見 [VizZoom.tsx](src/components/islands/VizZoom.tsx)）
+- `GeneratedFrame` 的元件本體外面那層 `data-nc-viz-body` 是「放大檢視」自由縮放的搬移目標，**不可拿掉**（見 [VizZoom.tsx](src/components/islands/VizZoom.tsx)）；它外面還有 `.nc-viz__bi`（收合的高度動畫）
 
 ### 元件白名單
 
@@ -192,6 +196,12 @@ status: pending | generated | locked | failed
   新增執行期需要的頂層資料夾或設定檔時，確認 `runRootEntries` 收得到（`check:run-root` 以真實 `package.json` 斷言）。
   同一個筆記資料夾只能有一個行程：鎖檔 `cache/<hash>/run.lock.json`（**在執行目錄外**，要先拿鎖才能重建執行目錄）。「產物不可含本機絕對路徑」的兩道護欄要涵蓋 app 本體路徑（`node_modules` 真實路徑的上一層）。
   整合驗證 `node scripts/fixtures/multi-instance.mjs [--build]`
+- **視覺化外框：收合與放大檢視**（v1.18.0，[docs/notecraft-viz-frame.md](docs/notecraft-viz-frame.md)）：`GeneratedFrame`、Mermaid、`PluginView` 共用同一組外框 DOM：標題列最左是 `button.nc-viz__fold`（chevron＋類型標籤，**連結與其他按鈕不可包進去**）、其下 `.nc-viz__sum` 摘要列、`.nc-viz__b#ncv-<id>` ＞ `.nc-viz__bi` ＞ `[data-nc-viz-body]`。
+  收合的**初始狀態完全由 CSS 決定**：作者的 `data-nc-fold`（`collapsed` prop／Mermaid 圍欄 meta）、讀者偏好 `#nc-scroll[data-viz-default]`（`nc-workbench-prefs-v1` 的 `vizDefault`，由 `note-theme-prepaint` 在捲動還原之前預繪）、手動 `.is-fold`／`.is-open` 優先；`lib/viz-fold.ts` 只同步 `aria-expanded` 與 `inert`，手動狀態不記（Q1）。一開始就收合的外框內容 `display:none`，元件不 hydrate、Mermaid 不畫，展開時派發 `nc-viz-toggle`。
+  放大檢視（`VizZoom`）：外框 figure 本身加 `.nc-vz` 改成 `position: fixed` 蓋住主區（頁籤列以下，`zoomRect`），「適合寬度」**不搬 DOM**、「自由縮放」才把 `data-nc-viz-body` 搬進 `CanvasViewport skin="workbench" controls="external"`；主區 ≤ 860 直接自由縮放。
+  Header／Toolbar 以 portal 掛在外框最前面的 `.nc-vz-chrome`、用 `.wb-hd`／`.wb-tb` 既有 class；原位插等高 `.nc-viz-parked`；`#nc-scroll` 開著時 `overflow: hidden`；Esc 走 `pushEscape`（ER 內嵌的全寬先退）；不設 `aria-modal`、不寫歷史；z-index 900，開著時 `.nc-main-pane` 抬到 7。
+  **放大層的祖先（`.nc-main-pane`、`#nc-scroll`、`.np-host`、`.np-page`、`.md-art`…）不可有 transform／filter／perspective／contain: paint|layout**，否則 fixed 被困住，`scripts/checks/viz-zoom-css.mjs`（check:wb）鎖住；`nc-vz-` 規則在 860px 媒體規則之前。
+  官網只有收合（`nc-enhance.ts` 呼叫 `enhanceVizFold`）。整合驗證 `node scripts/fixtures/viz-frame-sample.mjs --build`（`--out <dir>` 只寫工作區，launch.json 的 `viz-frame-fixture`）
 - **空狀態插圖**（v1.5.1，[docs/notecraft-workbench-empty-states.md](docs/notecraft-workbench-empty-states.md)）：只有更新日誌與 AI 佇列用 `wb/EmptyState.tsx`（class 沿用 prototype 的 `pt-empty*`），其他空狀態仍是 `wb-empty`／`dv-empty` 單行字；插圖 SVG 的顏色用 `style` 寫 `--wb-*` 變數（presentation attribute 在部分瀏覽器不解析）、不新增 token；更新日誌空時清單加 `is-empty`（不捲），矮視窗（≤820 高）規則縮插圖
 
 ## Plugin System（v0.6.0）

@@ -13,6 +13,8 @@ type: diagram | chart | timeline | table | motion | free
 prompt: |
   <自然語言描述，可以多行>
 caption: <選用，一行說明>
+title: <選用，放大檢視的標題>
+collapsed: <選用，true 表示預設收合>
 status: pending | generated | locked | failed
 */}
 ```
@@ -26,6 +28,8 @@ status: pending | generated | locked | failed
 | `prompt` | 是 | 多行文字 | 寫法見下方[寫法規則](#寫法規則)。寫回時原文帶進外框，讀者可用「複製提示詞」複製 |
 | `status` | 是 | `pending`、`generated`、`locked`、`failed` | 新標記寫 `pending`，其餘通常由生成流程寫入 |
 | `caption` | 否 | 一行文字 | 寫回時帶進外框底部當說明。省略則外框沒有底部說明 |
+| `title` | 否 | 一行文字 | 放大檢視頁首的標題。省略時用 `caption` 的第一句，兩者都沒有就顯示「類型 · id」 |
+| `collapsed` | 否 | `true`、`false` | `true` 時外框一開始是收合的，只留標題列和一行摘要。讀者可以在設定頁改成全部展開或全部收合 |
 | `merged-into` | 否 | 另一個元件的 `id` | 由 AI 寫入，你不用自己加。見下方[合併的標記](#合併的標記) |
 
 工作台讀標記時，省略 `type` 當作 `free`、省略 `status` 當作 `pending`；沒有 `id` 的標記不會被辨識，也不計入待生成。note-scanner 則會把缺欄位的標記回報為格式錯誤。
@@ -51,7 +55,7 @@ status: pending | generated | locked | failed
 | :-- | :-- |
 | `pending` | 待生成 |
 | `generated` | 已生成，元件已寫回筆記 |
-| `locked` | 鎖定，生成流程永遠跳過 |
+| `locked` | 鎖定，生成流程永遠不重新生成；只改 `title`、`collapsed` 時會同步外框屬性，元件不動 |
 | `failed` | 驗證修正 3 次仍失敗，預設不重跑 |
 
 誰會改它、怎麼要求重新生成，見[狀態與重新生成](/docs/guides/ai-status/)。

@@ -75,8 +75,11 @@ export default function Toc({ items = [] }: { items?: Heading[] }) {
     const sc = scrollParentOf(navRef.current) ?? (document.getElementById("nc-scroll") as HTMLElement | null);
     const target: HTMLElement | Window = sc ?? window;
     let raf = 0;
+    let paused = false;
+    let later = 0;
     const compute = () => {
       raf = 0;
+      if (paused) return;
       const base = sc ? sc.getBoundingClientRect().top : 0;
       let cur: string | null = null;
       for (const h of flat) {
@@ -88,10 +91,25 @@ export default function Toc({ items = [] }: { items?: Heading[] }) {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(compute);
     };
+    // 視覺化外框收合／展開會讓後面的標題移位但不捲動（docs/notecraft-viz-frame.md §4.7）：高度動畫結束後重算
+    const onToggle = () => {
+      window.clearTimeout(later);
+      later = window.setTimeout(onScroll, 280);
+    };
+    // 放大檢視開著時（§5.4）主區被蓋住，不更新高亮；關閉後重算一次
+    const onZoom = (e: Event) => {
+      paused = !!(e as CustomEvent<{ open: boolean }>).detail?.open;
+      if (!paused) onScroll();
+    };
     target.addEventListener("scroll", onScroll, { passive: true });
+    document.addEventListener("nc-viz-toggle", onToggle);
+    window.addEventListener("nc-vizzoom", onZoom);
     compute();
     return () => {
       target.removeEventListener("scroll", onScroll);
+      document.removeEventListener("nc-viz-toggle", onToggle);
+      window.removeEventListener("nc-vizzoom", onZoom);
+      window.clearTimeout(later);
       if (raf) cancelAnimationFrame(raf);
     };
   }, [flat]);

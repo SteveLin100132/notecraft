@@ -44,11 +44,15 @@ NoteCraft 不讀被排除的檔，你也不要掃。開始前先找 `.notecraft/
    type: diagram | chart | timeline | table | motion | free
    prompt: |
      <自然語言描述>
+   caption: <選用>
+   title: <選用>
+   collapsed: <選用，true | false>
    status: pending | generated | locked | failed
    */}
    ```
 
-3. 解析每個區塊的四個欄位（id、type、prompt、status）
+3. 解析每個區塊的四個必填欄位（id、type、prompt、status）與選填欄位（`caption`、`merged-into`、`title`、`collapsed`）。
+   選填欄位出現或缺少都不是錯誤；`collapsed` 只接受 `true`／`false`，其他值標成錯誤但繼續處理（docs/notecraft-viz-frame.md §9）
 4. **偵測標記是否被 code fence 包住**：若 `{/* @ai-visualize` 上一行是 ```` ``` ```` 或 ```` ```mdx ````、且 `*/}` 下一行是對應的關閉 ``` `，代表該標記被圍欄包住。這類標記若狀態為 `generated` 卻仍留著圍欄，prompt 會原樣外露給讀者——請在回報中以 `fenced: yes` 標註，提醒主 Agent 寫回時要拆圍欄。
 5. 若同一檔案內有 `id` 重複，標註為錯誤但繼續處理
    標記也可能寫在 `::::define{id="…"}` 定義區塊裡（docs/notecraft-workbench-define-ref.md）：照常掃描、照常回報，在回報的該列註明 `in define: <define id>`。
@@ -63,14 +67,16 @@ NoteCraft 不讀被排除的檔，你也不要掃。開始前先找 `.notecraft/
 
 ```
 ## Pending（待生成）
-| file | id | type | fenced | prompt (首行) |
-| --- | --- | --- | --- | --- |
-| notes/oauth.mdx | oauth-flow | diagram | no | 用一張示意圖說明 OAuth 2.0 ... |
+| file | id | type | fenced | frame | prompt (首行) |
+| --- | --- | --- | --- | --- | --- |
+| notes/oauth.mdx | oauth-flow | diagram | no | collapsed | 用一張示意圖說明 OAuth 2.0 ... |
 
 ## Generated（已生成）
-| file | id | type | fenced |
-| --- | --- | --- | --- |
-| notes/rate-limit.mdx | token-bucket | motion | no |
+| file | id | type | fenced | frame |
+| --- | --- | --- | --- | --- |
+| notes/rate-limit.mdx | token-bucket | motion | no | title="令牌桶" |
+
+（`frame` 欄列出標記的 `collapsed`／`title`，沒寫就留空；主 Agent 拿它比對 `GeneratedFrame` 上的屬性。）
 
 （`fenced: yes` 代表標記被 ```` ```mdx ```` 圍欄包住；generated 寫回時主 Agent 須請 mdx-writer 拆掉圍欄，否則 prompt 會外露成可見程式碼區塊。）
 
@@ -79,7 +85,14 @@ NoteCraft 不讀被排除的檔，你也不要掃。開始前先找 `.notecraft/
 | --- | --- |
 | src/components/generated/old-flow.tsx | old-flow |
 
-## Locked / Failed / Errors
+## Locked
+| file | id | type | frame |
+| --- | --- | --- | --- |
+| notes/a.mdx | leave-flow | diagram | collapsed |
+
+（locked 不重新生成，但 `frame` 與 `GeneratedFrame` 上的 `title`／`collapsed` 不一致時，主 Agent 可以只請 mdx-writer 同步這兩個屬性。）
+
+## Failed / Errors
 （若有則列出，並附上錯誤訊息或檔案路徑）
 ```
 

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import remarkNotecraftCodeblock, { mermaidKind, mermaidHeight } from "../../src/lib/remark-notecraft-codeblock.ts";
+import remarkNotecraftCodeblock, { mermaidKind, mermaidHeight, parseCollapsed } from "../../src/lib/remark-notecraft-codeblock.ts";
 import { MMD_ERR_MAX, MMD_TOKENS, mermaidErrorLine } from "../../src/lib/mermaid-render.ts";
 
 let failed = 0;
@@ -59,7 +59,7 @@ check("標題列：圖種、複製鈕（data-code＝原始碼、沿用 nc-cb__co
   const head = fig.data.hChildren[0];
   assert.ok(textOf(head).includes("Mermaid"));
   assert.equal(textOf(find([head], (n) => cls(n).includes("nc-viz__ty"))), "· flowchart");
-  const btn = find([head], (n) => n.tagName === "button");
+  const btn = find([head], (n) => n.tagName === "button" && cls(n).includes("nc-mmd__copy"));
   assert.ok(cls(btn).includes("nc-cb__copy") && cls(btn).includes("nc-viz__btn"));
   assert.equal(btn.properties["data-code"], SRC);
   assert.equal(find([btn], (n) => cls(n).includes("nc-cb__copy-label")).properties["data-copy"], "複製原始碼");
@@ -85,6 +85,45 @@ check("title= 變成 figcaption；沒有就不輸出", () => {
   const cap = a.data.hChildren.find((n) => n.tagName === "figcaption");
   assert.equal(textOf(cap), "圖 1　請假流程");
   assert.ok(!b.data.hChildren.some((n) => n.tagName === "figcaption"));
+});
+
+check("收合（viz-frame §4.1）：收合鈕、摘要列、.nc-viz__bi 包層、預設展開", () => {
+  const [fig] = run([code("mermaid", SRC, 'title="請假流程。第二句"')]).children;
+  const head = fig.data.hChildren[0];
+  const fold = find([head], (n) => cls(n).includes("nc-viz__fold"));
+  assert.equal(fold.tagName, "button");
+  assert.equal(fold.properties["aria-expanded"], "true");
+  assert.equal(fold.properties["aria-controls"], "ncv-mmd-0");
+  assert.ok(find([fold], (n) => cls(n).includes("nc-viz__k")), "類型標籤在收合鈕裡");
+  assert.ok(!find([fold], (n) => cls(n).includes("nc-mmd__copy")), "複製鈕不可包進收合鈕");
+  const sum = fig.data.hChildren.find((n) => cls(n).includes("nc-viz__sum"));
+  assert.equal(textOf(sum), "請假流程。");
+  const b = fig.data.hChildren.find((n) => cls(n).includes("nc-viz__b"));
+  assert.equal(b.properties.id, "ncv-mmd-0");
+  assert.ok(!("inert" in b.properties));
+  assert.ok(cls(b.children[0]).includes("nc-viz__bi"));
+  assert.ok("data-nc-viz-body" in b.children[0].children[0].properties);
+  assert.ok(!("data-nc-fold" in fig.data.hProperties));
+});
+
+check("收合：collapsed 旗標 → data-nc-fold、aria-expanded=false、inert；沒有 title 用固定提示", () => {
+  const [fig] = run([code("mermaid", SRC, "collapsed")]).children;
+  assert.equal(fig.data.hProperties["data-nc-fold"], "");
+  assert.equal(find(fig.data.hChildren, (n) => cls(n).includes("nc-viz__fold")).properties["aria-expanded"], "false");
+  assert.equal(fig.data.hChildren.find((n) => cls(n).includes("nc-viz__b")).properties.inert, true);
+  assert.equal(textOf(fig.data.hChildren.find((n) => cls(n).includes("nc-viz__sum"))), "已收合，點標題左側展開");
+});
+
+check("parseCollapsed", () => {
+  assert.equal(parseCollapsed("collapsed"), true);
+  assert.equal(parseCollapsed('collapsed title="a b"'), true);
+  assert.equal(parseCollapsed('title="a b" collapsed'), true);
+  assert.equal(parseCollapsed("collapsed=true"), true);
+  assert.equal(parseCollapsed("collapsed=false"), false);
+  assert.equal(parseCollapsed('title="collapsed"'), false);
+  assert.equal(parseCollapsed("notcollapsed"), false);
+  assert.equal(parseCollapsed(null), false);
+  assert.equal(parseCollapsed(""), false);
 });
 
 check("mermaidKind", () => {

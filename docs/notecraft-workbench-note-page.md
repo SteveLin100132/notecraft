@@ -248,6 +248,7 @@ GFM 輸出 `<input type="checkbox" disabled>`。handoff 要求可勾選但只存
 - `data-nc-viz-body` 不可拿掉（VizZoom 搬移目標）
 - 資料檔模式：layers icon、「資料檔 · {pluginLabel}」、資料檔路徑、「開啟檢視頁 ↗」、放大鈕；dev 的「以 VS Code 編輯」保留
 - 放大行為見 Q9
+- **v1.18.0 起**：外框可以收合、放大檢視改成蓋住主區並換成工作台外觀（Q9 的「維持現有 VizZoom」由此取代），規格見 [notecraft-viz-frame.md](notecraft-viz-frame.md)
 
 ---
 
